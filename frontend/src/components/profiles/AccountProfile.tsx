@@ -6,22 +6,18 @@ import { AccountAvatar } from './AccountAvatar.tsx';
 
 type Profile = { id: number; displayName: string; email: string; description: string };
 const profileFields = ['displayName', 'email', 'description'] as const;
-const passwordFields = ['currentPassword', 'newPassword', 'confirmPassword'] as const;
 const labels = {
   displayName: 'Nombre de usuario',
   email: 'Email',
   description: 'Descripción',
-  currentPassword: 'Contraseña actual',
-  newPassword: 'Nueva contraseña',
-  confirmPassword: 'Confirmar nueva contraseña',
 };
 
-export function AccountProfile({ onPasswordChanged }: { onPasswordChanged: () => void }) {
+export function AccountProfile() {
   const { request, authenticated } = useSession();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loadError, setLoadError] = useState('');
   const [retry, setRetry] = useState(0);
-  const [pending, setPending] = useState<'profile' | 'password' | null>(null);
+  const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const lock = useRef(false);
@@ -52,39 +48,28 @@ export function AccountProfile({ onPasswordChanged }: { onPasswordChanged: () =>
     if (error) alert.current?.focus();
   }, [error]);
 
-  async function submit(event: FormEvent<HTMLFormElement>, kind: 'profile' | 'password') {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (lock.current) return;
     const form = event.currentTarget;
     if (!form.reportValidity()) return;
     const data = new FormData(form);
-    const fields = kind === 'profile' ? profileFields : passwordFields;
-    const body = Object.fromEntries(fields.map((key) => [key, String(data.get(key) || '')]));
+    const body = Object.fromEntries(profileFields.map((key) => [key, String(data.get(key) || '')]));
     setError('');
     setNotice('');
-    if (kind === 'password' && body.newPassword !== body.confirmPassword) {
-      setError('Las contraseñas no coinciden.');
-      return;
-    }
     lock.current = true;
-    setPending(kind);
+    setPending(true);
     try {
-      const response = await request(kind === 'profile' ? '/auth/profile' : '/auth/password', {
-        method: kind === 'profile' ? 'PATCH' : 'POST',
+      const response = await request('/auth/profile', {
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
+      const updated: Profile = await response.json();
       if (!mounted.current) return;
-      if (kind === 'profile') {
-        const updated: Profile = await response.json();
-        if (!mounted.current) return;
-        setProfile(updated);
-        authenticated(updated);
-        setNotice('Perfil actualizado.');
-      } else {
-        form.reset();
-        onPasswordChanged();
-      }
+      setProfile(updated);
+      authenticated(updated);
+      setNotice('Perfil actualizado.');
     } catch (cause) {
       setError(
         cause instanceof AuthError
@@ -92,9 +77,8 @@ export function AccountProfile({ onPasswordChanged }: { onPasswordChanged: () =>
           : 'No se ha podido guardar. Comprueba tu conexión e inténtalo de nuevo.'
       );
     } finally {
-      if (kind === 'password') form.reset();
       lock.current = false;
-      setPending(null);
+      setPending(false);
     }
   }
 
@@ -123,9 +107,10 @@ export function AccountProfile({ onPasswordChanged }: { onPasswordChanged: () =>
         </a>
       </div>
       <p>Actualiza tus datos y la seguridad de tu cuenta. Los campos con * son obligatorios.</p>
-      <p>
+      <nav className="account-links" aria-label="Enlaces de Mi cuenta">
         <a href={`#users/${profile.id}`}>Ver mi perfil público</a>
-      </p>
+        <a href="#profile/password">Cambiar contraseña</a>
+      </nav>
       {notice && (
         <p className="status-message" role="status">
           {notice}
@@ -136,13 +121,9 @@ export function AccountProfile({ onPasswordChanged }: { onPasswordChanged: () =>
       </p>
       <div className="account-grid">
         <AccountAvatar key={profile.id} userId={profile.id} />
-        <form
-          className="account-panel"
-          onSubmit={(event) => void submit(event, 'profile')}
-          aria-busy={pending === 'profile'}
-        >
+        <form className="account-panel" onSubmit={submit} aria-busy={pending}>
           <h2>Información personal</h2>
-          <fieldset disabled={pending !== null}>
+          <fieldset disabled={pending}>
             <legend className="visually-hidden">Datos del perfil</legend>
             {profileFields.map((field) => (
               <div className="form-field" key={field}>
@@ -175,39 +156,7 @@ export function AccountProfile({ onPasswordChanged }: { onPasswordChanged: () =>
             ))}
             <p className="muted-text">Nombre: hasta 30 caracteres. Descripción: hasta 2000.</p>
             <button className="button" type="submit">
-              {pending === 'profile' ? 'Guardando…' : 'Guardar perfil'}
-            </button>
-          </fieldset>
-        </form>
-        <form
-          className="account-panel"
-          onSubmit={(event) => void submit(event, 'password')}
-          aria-busy={pending === 'password'}
-        >
-          <h2>Cambiar contraseña</h2>
-          <p>Después del cambio tendrás que iniciar sesión de nuevo en este navegador.</p>
-          <fieldset disabled={pending !== null}>
-            <legend className="visually-hidden">Seguridad de la cuenta</legend>
-            {passwordFields.map((field) => (
-              <div className="form-field" key={field}>
-                <label htmlFor={field}>{labels[field]} *</label>
-                <input
-                  id={field}
-                  name={field}
-                  type="password"
-                  required
-                  autoComplete={field === 'currentPassword' ? 'current-password' : 'new-password'}
-                  maxLength={72}
-                  minLength={field === 'currentPassword' ? undefined : 8}
-                  aria-describedby="password-help"
-                />
-              </div>
-            ))}
-            <p id="password-help" className="muted-text">
-              Usa entre 8 y 72 caracteres ASCII imprimibles, sin espacios al principio ni al final.
-            </p>
-            <button className="button" type="submit">
-              {pending === 'password' ? 'Cambiando…' : 'Cambiar contraseña'}
+              {pending ? 'Guardando…' : 'Guardar perfil'}
             </button>
           </fieldset>
         </form>

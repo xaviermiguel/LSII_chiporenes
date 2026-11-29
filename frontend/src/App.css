@@ -708,6 +708,11 @@ h2 {
 .account-page > p {
   margin-block: var(--space-4);
 }
+.account-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
 .account-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));

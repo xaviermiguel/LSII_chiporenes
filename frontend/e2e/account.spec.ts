@@ -79,6 +79,36 @@ for (const width of [320, 1440]) {
     await expect(page.getByLabel('Descripción', { exact: true })).toHaveValue('Mi descripción pública.');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     await page.screenshot({ path: testInfo.outputPath(`account-${width}.png`), fullPage: true });
+    const settings = page.getByRole('link', { name: 'Cambiar contraseña' });
+    await expect(page.getByLabel('Contraseña actual *')).toHaveCount(0);
+    await settings.press('Enter');
+    await expect(page).toHaveURL(/#profile\/password$/);
+    await expect(page.getByLabel('Nombre de usuario *')).toHaveCount(0);
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expect(page.getByRole('heading', { name: 'Cambiar contraseña' })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+      await page.screenshot({ path: testInfo.outputPath(`password-${width}-${colorScheme}.png`), fullPage: true });
+    }
+    await page.keyboard.press('Tab');
+    await expect(page.getByLabel('Contraseña actual *')).toBeFocused();
+    await page.getByLabel('Contraseña actual *').fill('Password1!');
+    await page.keyboard.press('Tab');
+    await expect(page.getByLabel('Nueva contraseña *', { exact: true })).toBeFocused();
+    await page.keyboard.insertText('Discarded1!');
+    await page.keyboard.press('Tab');
+    await expect(page.getByLabel('Confirmar nueva contraseña *')).toBeFocused();
+    await page.keyboard.insertText('Discarded1!');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Cambiar contraseña' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Cancelar' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Mi cuenta' })).toBeVisible();
+    await settings.press('Enter');
+    for (const field of ['Contraseña actual *', 'Nueva contraseña *', 'Confirmar nueva contraseña *']) {
+      await expect(page.getByLabel(field, { exact: true })).toHaveValue('');
+    }
     await page.getByLabel('Contraseña actual *').fill('Incorrect1!');
     await page.getByLabel('Nueva contraseña *', { exact: true }).fill('New-password1!');
     await page.getByLabel('Confirmar nueva contraseña *').fill('New-password1!');
@@ -90,6 +120,7 @@ for (const width of [320, 1440]) {
     await page.getByLabel('Confirmar nueva contraseña *').fill('New-password1!');
     await page.getByRole('button', { name: 'Cambiar contraseña' }).click();
     await expect(page.getByRole('heading', { name: 'Inicia sesión' })).toBeVisible();
+    await expect(page.getByRole('status')).toHaveText('Contraseña actualizada. Inicia sesión con tu nueva contraseña.');
     await expect(page.getByRole('link', { name: 'Mi cuenta' })).toHaveCount(0);
     await page.getByLabel('Email *').fill(updatedEmail);
     await page.getByLabel('Contraseña *', { exact: true }).fill('New-password1!');

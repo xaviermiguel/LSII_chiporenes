@@ -7,6 +7,7 @@ import { ThemeSelector } from './components/ThemeSelector';
 import { SessionProvider, useSession } from './SessionContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute.tsx';
 import { AccountProfile } from './components/profiles/AccountProfile.tsx';
+import { ChangePassword } from './components/profiles/ChangePassword.tsx';
 import { PublicProfile } from './components/profiles/PublicProfile.tsx';
 import { ImportedChannel } from './components/profiles/ImportedChannel.tsx';
 import { ImportedCommentProfile } from './components/profiles/ImportedCommentProfile.tsx';
@@ -220,7 +221,11 @@ function AppContent() {
             {sessionError}
           </p>
         )}
-        {page === '#profile' || page === '#my-videos' || page === '#upload' || /^#videos\/[^/]+\/edit$/.test(page) ? (
+        {page === '#profile' ||
+        page === '#profile/password' ||
+        page === '#my-videos' ||
+        page === '#upload' ||
+        editingId ? (
           <ProtectedRoute>
             {page === '#upload' ? (
               <VideoPublication
@@ -242,7 +247,10 @@ function AppContent() {
                 onBack={openVideo}
               />
             ) : page === '#profile' ? (
-              <AccountProfile
+              <AccountProfile />
+            ) : page === '#profile/password' ? (
+              <ChangePassword
+                key={user?.id}
                 onPasswordChanged={() => {
                   setAuthenticated(null);
                   setAccountNotice('Contraseña actualizada. Inicia sesión con tu nueva contraseña.');

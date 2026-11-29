@@ -136,12 +136,15 @@ test('a late anonymous session response cannot overwrite successful login', asyn
   expect(screen.getByRole('link', { name: 'Mi cuenta' })).toBeInTheDocument();
 });
 
-test.each(['profile', 'upload', 'videos/15/edit'])('redirects anonymous visitors from %s', async (path) => {
-  window.history.replaceState(null, '', `/#${path}`);
-  render(<App />);
-  expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument();
-  expect(window.location.hash).toBe('#login');
-});
+test.each(['profile', 'profile/password', 'upload', 'videos/15/edit'])(
+  'redirects anonymous visitors from %s',
+  async (path) => {
+    window.history.replaceState(null, '', `/#${path}`);
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument();
+    expect(window.location.hash).toBe('#login');
+  }
+);
 
 test('waits for recovery before showing a protected screen and preserves session on navigation', async () => {
   let finish!: (value: AuthUser | null) => void;

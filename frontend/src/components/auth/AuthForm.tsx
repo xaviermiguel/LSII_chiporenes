@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { authenticate, AuthError } from '../../auth.ts';
+import { authenticate, AuthError, isValidNewPassword, passwordRequirements } from '../../auth.ts';
 import type { AuthUser, Credentials } from '../../auth.ts';
 
 type Field = keyof Credentials;
@@ -57,11 +57,7 @@ export function AuthForm({
       invalid.email = 'Introduce un email válido de hasta 254 caracteres.';
     if (registering) {
       if ([...values.displayName!].length > 30) invalid.displayName = 'El nombre debe tener entre 1 y 30 caracteres.';
-      if (
-        values.password &&
-        (!/^[\x20-\x7e]{8,72}$/.test(values.password) || values.password !== values.password.trim())
-      )
-        invalid.password = 'Usa entre 8 y 72 caracteres ASCII imprimibles, sin espacios al principio ni al final.';
+      if (values.password && !isValidNewPassword(values.password)) invalid.password = passwordRequirements;
       if (values.confirmPassword && values.confirmPassword !== values.password)
         invalid.confirmPassword = 'Las contraseñas no coinciden.';
     }

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AccountProfile } from '../profiles/AccountProfile.tsx';
+import { ChangePassword } from '../profiles/ChangePassword';
 import { MyVideos, EditVideo } from '../studio/MyVideos.tsx';
 import { AuthError } from '../../auth';
 import { getPublicProfile } from '../../userProfile';
@@ -25,7 +26,7 @@ beforeEach(() => {
 test('loads and saves profile and updates the shared mockAuthenticated user', async () => {
   const updated = { ...profile, displayName: 'Anna nueva' };
   mockRequest.mockResolvedValueOnce(response(profile)).mockResolvedValueOnce(response(updated));
-  render(<AccountProfile onPasswordChanged={jest.fn()} />);
+  render(<AccountProfile />);
   fireEvent.change(await screen.findByLabelText('Nombre de usuario *'), { target: { value: updated.displayName } });
   fireEvent.click(screen.getByRole('button', { name: 'Guardar perfil' }));
   expect(await screen.findByRole('status')).toHaveTextContent('Perfil actualizado.');
@@ -41,7 +42,7 @@ test('retries profile recovery and reports duplicate email without losing entere
     .mockRejectedValueOnce(new Error('offline'))
     .mockResolvedValueOnce(response(profile))
     .mockRejectedValueOnce(new AuthError('EMAIL_ALREADY_REGISTERED', 409));
-  render(<AccountProfile onPasswordChanged={jest.fn()} />);
+  render(<AccountProfile />);
   expect(await screen.findByRole('alert')).toHaveTextContent('cargar tu perfil');
   fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
   fireEvent.change(await screen.findByLabelText('Email *'), { target: { value: 'taken@example.com' } });
@@ -59,15 +60,13 @@ function fillPassword(confirm = 'New-password1!') {
 
 test('checks password confirmation before requesting and clears password inputs after a server rejection', async () => {
   const changed = jest.fn();
-  mockRequest
-    .mockResolvedValueOnce(response(profile))
-    .mockRejectedValueOnce(new AuthError('CURRENT_PASSWORD_INVALID', 400));
-  render(<AccountProfile onPasswordChanged={changed} />);
-  await screen.findByLabelText('Email *');
+  mockRequest.mockRejectedValueOnce(new AuthError('CURRENT_PASSWORD_INVALID', 400));
+  render(<ChangePassword onPasswordChanged={changed} />);
   fillPassword('Different1!');
   fireEvent.click(screen.getByRole('button', { name: 'Cambiar contraseña' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('no coinciden');
-  expect(mockRequest).toHaveBeenCalledTimes(1);
+  expect(screen.getByLabelText('Confirmar nueva contraseña *')).toHaveFocus();
+  expect(mockRequest).not.toHaveBeenCalled();
   fillPassword();
   fireEvent.click(screen.getByRole('button', { name: 'Cambiar contraseña' }));
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('actual no es correcta'));
@@ -75,22 +74,36 @@ test('checks password confirmation before requesting and clears password inputs 
   expect(changed).not.toHaveBeenCalled();
 });
 
+test.each(['short', 'x'.repeat(73), 'pássword1!', ' password1', 'password1 '])(
+  'rejects an invalid new password before sending (%#)',
+  (value) => {
+    render(<ChangePassword onPasswordChanged={jest.fn()} />);
+    fillPassword(value);
+    const input = screen.getByLabelText('Nueva contraseña *');
+    fireEvent.change(input, { target: { value } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar contraseña' }));
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('aria-invalid', 'true');
+    expect(mockRequest).not.toHaveBeenCalled();
+  }
+);
+
 test('password success asks the application to clear the session and blocks duplicate submissions', async () => {
   let finish!: (value: unknown) => void;
-  mockRequest.mockResolvedValueOnce(response(profile)).mockReturnValueOnce(
+  mockRequest.mockReturnValueOnce(
     new Promise((resolve) => {
       finish = resolve;
     })
   );
   const changed = jest.fn();
-  render(<AccountProfile onPasswordChanged={changed} />);
-  await screen.findByLabelText('Email *');
+  render(<ChangePassword onPasswordChanged={changed} />);
   fillPassword();
   fireEvent.click(screen.getByRole('button', { name: 'Cambiar contraseña' }));
   const pending = screen.getByRole('button', { name: 'Cambiando…' });
   expect(pending).toBeDisabled();
-  fireEvent.click(pending);
-  expect(mockRequest).toHaveBeenCalledTimes(2);
+  fireEvent.submit(pending.closest('form')!);
+  expect(mockRequest).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('status')).toHaveTextContent('Cambiando');
   finish(response(null));
   await waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
   expect(screen.getByLabelText('Nueva contraseña *')).toHaveValue('');
@@ -176,7 +189,7 @@ test('uploads a PNG as multipart and refreshes the current avatar', async () => 
       finish = resolve;
     })
   );
-  render(<AccountProfile onPasswordChanged={jest.fn()} />);
+  render(<AccountProfile />);
 
   expect(await screen.findByRole('img', { name: 'Tu avatar actual' })).toHaveAttribute(
     'src',
@@ -208,7 +221,7 @@ test('keeps the existing avatar and selected JPEG when the backend rejects the f
   const file = new File(['invalid image'], 'avatar.jpeg', { type: 'image/jpeg' });
   jest.mocked(getPublicProfile).mockResolvedValue({ ...profile, avatarURL: '/media/avatars/previous.png' });
   mockRequest.mockResolvedValueOnce(response(profile)).mockRejectedValueOnce(new AuthError('INVALID_REQUEST', 400));
-  render(<AccountProfile onPasswordChanged={jest.fn()} />);
+  render(<AccountProfile />);
 
   const save = await screen.findByRole('button', { name: 'Guardar avatar' });
   await waitFor(() => expect(save).toBeEnabled());
