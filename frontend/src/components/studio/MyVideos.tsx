@@ -56,11 +56,11 @@ export function MyVideos({ onOpen }: { onOpen: (id: number) => void }) {
                 </span>
               </button>
               <a
-                className="button button-secondary"
+                className="button button-secondary owned-video-edit"
                 href={`#videos/${video.id}/edit`}
                 aria-label={`Editar ${video.title}`}
               >
-                Editar vídeo
+                Editar
               </a>
             </li>
           ))}

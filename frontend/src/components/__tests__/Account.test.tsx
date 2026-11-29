@@ -123,9 +123,12 @@ test('own catalog paginates and opens playback and edit links', async () => {
     );
   const open = jest.fn();
   render(<MyVideos onOpen={open} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Ver Mi clip' }));
+  const edit = await screen.findByRole('link', { name: 'Editar Mi clip' });
+  expect(edit).toHaveAttribute('href', '#videos/12/edit');
+  fireEvent.click(edit);
+  expect(open).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Ver Mi clip' }));
   expect(open).toHaveBeenCalledWith(12);
-  expect(screen.getByRole('link', { name: 'Editar Mi clip' })).toHaveAttribute('href', '#videos/12/edit');
   await reachEnd();
   await screen.findByRole('alert');
   expect(screen.getByRole('button', { name: 'Ver Mi clip' })).toBeInTheDocument();

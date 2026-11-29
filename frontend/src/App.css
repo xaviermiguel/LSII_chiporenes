@@ -738,9 +738,15 @@ h2 {
   margin-top: var(--space-3);
 }
 .owned-video {
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
+  position: relative;
+  align-self: start;
+}
+.owned-video-edit {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  z-index: 1;
+  padding-inline: var(--space-3);
 }
 
 .profile-avatar {

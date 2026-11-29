@@ -24,10 +24,11 @@ for (const width of [320, 1440]) {
     await page.reload();
     await expect(page.getByRole('link', { name: 'Mi cuenta' })).toBeVisible();
     const csrf = await (await page.request.get(`${api}/auth/csrf`)).json();
+    const initialTitle = `Grabación de una partida con ${'un-título-largo-'.repeat(10)}final`;
     const uploaded = await page.request.post(`${api}/videos`, {
       headers: { [csrf.headerName]: csrf.token },
       multipart: {
-        title: 'Initial editing title',
+        title: initialTitle,
         description: 'Initial description',
         video: { name: 'video.mp4', mimeType: 'video/mp4', buffer: Buffer.from([1, 2, 3]) },
         thumbnail: { name: 'thumbnail.webp', mimeType: 'image/webp', buffer: Buffer.from([4, 5, 6]) },
@@ -38,8 +39,28 @@ for (const width of [320, 1440]) {
     const detail = await (await page.request.get(`${api}/videos/${id}`)).json();
     files.push(detail.videoUrl.split('/').at(-1), detail.thumbnailUrl.split('/').at(-1));
     try {
-      await page.goto(`/#videos/${id}/edit`);
-      await expect(page.getByLabel('Título *')).toHaveValue('Initial editing title');
+      await page.getByRole('link', { name: 'Mis vídeos' }).click();
+      const play = page.getByRole('button', { name: `Ver ${initialTitle}`, exact: true });
+      const edit = page.getByRole('link', { name: `Editar ${initialTitle}`, exact: true });
+      await play.focus();
+      await page.keyboard.press('Tab');
+      await expect(edit).toBeFocused();
+      await expect(edit).toHaveCSS('outline-style', 'solid');
+      const image = await play.locator('img').boundingBox();
+      const action = await edit.boundingBox();
+      if (!image || !action) throw new Error('La miniatura y Editar deben estar visibles');
+      const topGap = action.y - image.y;
+      const rightGap = image.x + image.width - action.x - action.width;
+      expect(topGap).toBeGreaterThanOrEqual(0);
+      expect(topGap).toBeLessThan(image.height / 4);
+      expect(rightGap).toBeGreaterThanOrEqual(0);
+      expect(rightGap).toBeLessThan(image.width / 4);
+      expect(action.y + action.height).toBeLessThanOrEqual(image.y + image.height);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(new RegExp(`#videos/${id}/edit$`));
+      await expect(page.locator('video')).toHaveCount(0);
+      await expect(page.getByLabel('Título *')).toHaveValue(initialTitle);
       await expect(page.getByLabel('Descripción *')).toHaveValue('Initial description');
       await expect(page.getByLabel('Categoría (opcional)')).toHaveValue('');
       await page.getByLabel('Título *').fill('');
