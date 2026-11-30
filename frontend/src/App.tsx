@@ -11,6 +11,7 @@ import { ChangePassword } from './components/profiles/ChangePassword.tsx';
 import { PublicProfile } from './components/profiles/PublicProfile.tsx';
 import { ImportedChannel } from './components/profiles/ImportedChannel.tsx';
 import { ImportedCommentProfile } from './components/profiles/ImportedCommentProfile.tsx';
+import { VideoAnalytics } from './components/studio/VideoAnalytics.tsx';
 import { MyVideos } from './components/studio/MyVideos.tsx';
 import { VideoPublication } from './components/studio/VideoPublication.tsx';
 import { VideoEditing } from './components/studio/VideoEditing.tsx';
@@ -36,6 +37,8 @@ function AppContent() {
   const [page, setPage] = useState(window.location.hash);
   const searchQuery = queryFromHash(page);
   const [searchInput, setSearchInput] = useState(searchQuery);
+  const linkedVideoId = Number(/^#videos\/([1-9]\d*)$/.exec(page)?.[1]);
+  const detailId = Number.isSafeInteger(linkedVideoId) ? linkedVideoId : selectedVideoId;
   const [editingDrafts, setEditingDrafts] = useState<Record<string, EditingDraft | undefined>>({});
   const [publicationDraft, setPublicationDraft] = useState<PublicationDraft>({
     title: '',
@@ -59,6 +62,7 @@ function AppContent() {
 
   function closeVideo() {
     window.history.replaceState(null, '');
+    if (Number.isSafeInteger(linkedVideoId)) window.location.hash = 'contenido';
     setSelectedVideoId(null);
     setVideoReturn(undefined);
     document.getElementById('contenido')?.focus();
@@ -223,6 +227,7 @@ function AppContent() {
         )}
         {page === '#profile' ||
         page === '#profile/password' ||
+        page === '#analytics' ||
         page === '#my-videos' ||
         page === '#upload' ||
         editingId ? (
@@ -246,6 +251,8 @@ function AppContent() {
                 onDraft={(value) => setEditingDrafts((previous) => ({ ...previous, [draftKey]: value }))}
                 onBack={openVideo}
               />
+            ) : page === '#analytics' ? (
+              <VideoAnalytics key={user?.id} />
             ) : page === '#profile' ? (
               <AccountProfile />
             ) : page === '#profile/password' ? (
@@ -286,7 +293,7 @@ function AppContent() {
             }
             onCancel={videoReturn && (() => returnToVideo(videoReturn))}
           />
-        ) : selectedVideoId === null ? (
+        ) : detailId === null ? (
           <section aria-labelledby="catalog-title">
             {searchQuery ? (
               <div className="section-heading">
@@ -306,9 +313,9 @@ function AppContent() {
           </section>
         ) : (
           <VideoDetail
-            key={selectedVideoId}
-            initialDraft={videoReturn?.videoId === selectedVideoId ? videoReturn.draft : undefined}
-            videoId={selectedVideoId}
+            key={detailId}
+            initialDraft={videoReturn?.videoId === detailId ? videoReturn.draft : undefined}
+            videoId={detailId}
             userId={user?.id}
             backLabel={searchQuery ? 'Volver a los resultados' : undefined}
             onBack={closeVideo}
