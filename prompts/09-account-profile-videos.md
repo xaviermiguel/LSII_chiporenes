@@ -75,3 +75,9 @@ Validación de la resolución.
 - ESLint sin errores, con el aviso existente de Fast Refresh.
 - Maven con 46 pruebas correctas de AuthHttpIntegrationTest,
   VideoDetailIntegrationTest, VideosControllerTest y VideoServiceTest.
+
+## Fecha de alta en Mi cuenta (US-03, 2026-11-30)
+
+> Mostrar en «Mi cuenta» la fecha real en que se creó la cuenta, como dato de solo lectura y en formato español.
+
+Reutilizar el instante de alta almacenado en el perfil privado y comprobar que se conserva al editar el perfil.

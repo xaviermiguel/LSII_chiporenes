@@ -4,7 +4,7 @@ import { useSession } from '../../SessionContext.tsx';
 import { AuthError } from '../../auth.ts';
 import { AccountAvatar } from './AccountAvatar.tsx';
 
-type Profile = { id: number; displayName: string; email: string; description: string };
+type Profile = { id: number; displayName: string; email: string; description: string; createdAt: string };
 const profileFields = ['displayName', 'email', 'description'] as const;
 const labels = {
   displayName: 'Nombre de usuario',
@@ -128,6 +128,12 @@ export function AccountProfile() {
         <AccountAvatar key={profile.id} userId={profile.id} />
         <form className="account-panel" onSubmit={submit} aria-busy={pending}>
           <h2>Información personal</h2>
+          <p>
+            Fecha de alta:{' '}
+            <time dateTime={profile.createdAt}>
+              {new Date(profile.createdAt).toLocaleDateString('es-ES', { dateStyle: 'long' })}
+            </time>
+          </p>
           <fieldset disabled={pending}>
             <legend className="visually-hidden">Datos del perfil</legend>
             {profileFields.map((field) => (

@@ -174,7 +174,7 @@ public class AuthService {
     }
 
     private static ProfileResponse profileResponse(User user) {
-        return new ProfileResponse(user.getId(), user.getDisplayName(), user.getEmail(), user.getDescription());
+        return new ProfileResponse(user.getId(), user.getDisplayName(), user.getEmail(), user.getDescription(), user.getCreatedAt());
     }
 
     private static boolean blank(String value) {

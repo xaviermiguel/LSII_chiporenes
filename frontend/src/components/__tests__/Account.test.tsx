@@ -15,7 +15,13 @@ const mockAuthenticated = jest.fn();
 jest.mock('../../SessionContext', () => ({
   useSession: () => ({ request: mockRequest, authenticated: mockAuthenticated }),
 }));
-const profile = { id: 1, displayName: 'Anna', email: 'anna@example.com', description: 'Hola' };
+const profile = {
+  id: 1,
+  displayName: 'Anna',
+  email: 'anna@example.com',
+  description: 'Hola',
+  createdAt: '2021-05-17T12:00:00Z',
+};
 const response = (value: unknown) => ({ json: async () => value });
 beforeEach(() => {
   jest.resetAllMocks();
@@ -27,9 +33,11 @@ test('loads and saves profile and updates the shared mockAuthenticated user', as
   const updated = { ...profile, displayName: 'Anna nueva' };
   mockRequest.mockResolvedValueOnce(response(profile)).mockResolvedValueOnce(response(updated));
   render(<AccountProfile />);
+  expect(await screen.findByText('17 de mayo de 2021')).toHaveAttribute('datetime', profile.createdAt);
   fireEvent.change(await screen.findByLabelText('Nombre de usuario *'), { target: { value: updated.displayName } });
   fireEvent.click(screen.getByRole('button', { name: 'Guardar perfil' }));
   expect(await screen.findByRole('status')).toHaveTextContent('Perfil actualizado.');
+  expect(screen.getByText('17 de mayo de 2021')).toHaveAttribute('datetime', profile.createdAt);
   expect(mockAuthenticated).toHaveBeenCalledWith(updated);
   expect(mockRequest).toHaveBeenLastCalledWith(
     '/auth/profile',

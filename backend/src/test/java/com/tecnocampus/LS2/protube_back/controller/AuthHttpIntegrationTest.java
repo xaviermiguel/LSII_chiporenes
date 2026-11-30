@@ -372,6 +372,9 @@ class AuthHttpIntegrationTest {
         var browser = new Browser();
         browser.register(UUID.randomUUID() + "@example.com");
         var before = json(browser.get("/api/auth/profile"));
+        var accountId = before.path("id").asLong();
+        var createdAt = users.findById(accountId).orElseThrow().getCreatedAt();
+        assertEquals(createdAt, java.time.Instant.parse(before.path("createdAt").asText()));
         String email = UUID.randomUUID() + "@example.com";
         var body = Map.of("displayName", " Updated user ", "email", email.toUpperCase(), "description", " About me ");
         assertEquals(403, browser.send("PATCH", "/api/auth/profile", mapper.writeValueAsString(body), Map.of()).statusCode());
@@ -379,6 +382,8 @@ class AuthHttpIntegrationTest {
         var updated = browser.send("PATCH", "/api/auth/profile", mapper.writeValueAsString(body), Map.of(token.headerName(), token.token()));
         assertEquals(200, updated.statusCode(), updated.body());
         assertEquals(before.path("id"), json(updated).path("id"));
+        assertEquals(before.path("createdAt"), json(updated).path("createdAt"));
+        assertEquals(createdAt, users.findById(accountId).orElseThrow().getCreatedAt());
         assertEquals("Updated user", json(updated).path("displayName").asText());
         assertEquals(email, json(updated).path("email").asText());
         assertEquals("About me", json(browser.get("/api/auth/profile")).path("description").asText());
