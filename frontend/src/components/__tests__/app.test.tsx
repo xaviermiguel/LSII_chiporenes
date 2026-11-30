@@ -5,6 +5,10 @@ import App from '../../App';
 import { videoListFixture, videoDetailsFixture } from '../../fixtures/videos';
 import type { VideoListResponse } from '../../types/Video';
 
+import { mockListScroll } from './mockListScroll';
+
+const reachEnd = mockListScroll();
+
 jest.mock('axios');
 jest.mock('../../auth', () => ({ ...jest.requireActual('../../auth'), currentUser: () => new Promise(() => {}) }));
 jest.mock('../../utils/Env', () => ({
@@ -72,10 +76,8 @@ describe('Public video catalog', () => {
     const pending = pendingPage();
     get.mockResolvedValueOnce({ data: { ...videoListFixture, hasNext: true } }).mockReturnValueOnce(pending.promise);
     render(<App />);
-    const loadMore = await screen.findByRole('button', { name: 'Cargar más' });
-    fireEvent.click(loadMore);
-    fireEvent.click(loadMore);
-    expect(screen.getByRole('button', { name: 'Cargando más vídeos...' })).toBeDisabled();
+    await reachEnd();
+    expect(screen.getByRole('status')).toHaveTextContent('Cargando más vídeos...');
     expect(screen.getByRole('button', { name: 'First video' })).toBeInTheDocument();
     expect(get).toHaveBeenCalledTimes(2);
     expect(get).toHaveBeenLastCalledWith('other/videos', expect.objectContaining({ params: { page: 1, size: 12 } }));
@@ -104,11 +106,11 @@ describe('Public video catalog', () => {
       .mockRejectedValueOnce(new Error('Offline'))
       .mockResolvedValueOnce({ data: { ...videoListFixture, page: 1, items: [] } });
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Cargar más' }));
+    await reachEnd();
     expect(await screen.findByRole('alert')).toHaveTextContent('Error al cargar los vídeos');
     expect(screen.getByRole('button', { name: 'First video' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('No hay más vídeos.');
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('No hay más vídeos.'));
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
     expect(get).toHaveBeenCalledTimes(3);
     expect(get).toHaveBeenLastCalledWith('other/videos', expect.objectContaining({ params: { page: 1, size: 12 } }));
@@ -149,7 +151,7 @@ describe('Public video catalog', () => {
       .mockReturnValueOnce(pending.promise)
       .mockResolvedValueOnce({ data: videoDetailsFixture[0] });
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Cargar más' }));
+    await reachEnd();
     fireEvent.click(screen.getByRole('button', { name: 'First video' }));
     expect(await screen.findByRole('heading', { name: 'First video' })).toBeInTheDocument();
     await act(async () => pending.reject(new Error('Cancelled')));
@@ -258,7 +260,8 @@ it.each([
 describe('Public video search', () => {
   beforeEach(() => {
     jest.resetAllMocks();
-    window.history.replaceState(null, '', '#buscar');
+    window.history.replaceState(null, '', '/');
+    get.mockReturnValueOnce(pendingPage().promise);
   });
 
   afterEach(() => window.history.replaceState(null, '', '/'));
@@ -268,21 +271,21 @@ describe('Public video search', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
   }
 
-  it('does not request an empty query and leaves existing results visible', async () => {
-    get.mockResolvedValueOnce({ data: videoListFixture });
+  it('searches from the header and restores the catalog when the query is cleared', async () => {
+    get.mockResolvedValue({ data: videoListFixture });
     render(<App />);
-    expect(screen.getByRole('link', { name: 'Buscar' })).toHaveAttribute('href', '#buscar');
-    search('   ');
-    expect(get).not.toHaveBeenCalled();
+    expect(within(screen.getByRole('banner')).getByRole('searchbox')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^(Buscar|Explorar)$/ })).not.toBeInTheDocument();
     search('  video & café  ');
+    await screen.findByRole('heading', { name: 'Resultados para «video & café»' });
     expect(get).toHaveBeenCalledWith('other/videos/search', {
       params: { q: 'video & café', page: 0, size: 12 },
       signal: expect.any(AbortSignal),
     });
     await screen.findByRole('button', { name: 'First video' });
     search('');
-    expect(screen.getByRole('button', { name: 'First video' })).toBeInTheDocument();
-    expect(get).toHaveBeenCalledTimes(1);
+    await screen.findByRole('heading', { name: 'Vídeos disponibles:' });
+    expect(get).toHaveBeenLastCalledWith('other/videos', expect.objectContaining({ params: { page: 0, size: 12 } }));
   });
 
   it('shows loading, no matches, and errors with a retry', async () => {
@@ -290,12 +293,12 @@ describe('Public video search', () => {
     get.mockReturnValueOnce(pending.promise).mockResolvedValueOnce({ data: { ...videoListFixture, items: [] } });
     render(<App />);
     search('ausente');
-    expect(screen.getByRole('status')).toHaveTextContent('Buscando vídeos');
+    expect(await screen.findByText('Buscando vídeos...')).toBeInTheDocument();
     await act(async () => pending.reject(new Error('Offline')));
     expect(screen.getByRole('alert')).toHaveTextContent('No se pudo realizar la búsqueda');
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('No se encontraron vídeos para «ausente».')).toBeInTheDocument();
-    expect(get.mock.calls.map(([, config]) => config?.params)).toEqual([
+    expect(get.mock.calls.slice(1).map(([, config]) => config?.params)).toEqual([
       { q: 'ausente', page: 0, size: 12 },
       { q: 'ausente', page: 0, size: 12 },
     ]);
@@ -309,14 +312,14 @@ describe('Public video search', () => {
       .mockResolvedValueOnce({ data: { ...videoListFixture, items: [videoListFixture.items[1]] } });
     render(<App />);
     search('primera');
-    fireEvent.click(await screen.findByRole('button', { name: 'Cargar más' }));
+    await reachEnd();
     search('segunda');
-    expect(screen.queryByRole('button', { name: 'First video' })).not.toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Second video' })).toBeInTheDocument();
-    expect(get.mock.calls[1][1]?.signal?.aborted).toBe(true);
+    expect(screen.queryByRole('button', { name: 'First video' })).not.toBeInTheDocument();
+    expect(get.mock.calls[2][1]?.signal?.aborted).toBe(true);
     await act(async () => oldPage.resolve({ data: { ...videoListFixture, page: 1 } }));
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
-    expect(get.mock.calls.map(([, config]) => config?.params)).toEqual([
+    expect(get.mock.calls.slice(1).map(([, config]) => config?.params)).toEqual([
       { q: 'primera', page: 0, size: 12 },
       { q: 'primera', page: 1, size: 12 },
       { q: 'segunda', page: 0, size: 12 },
@@ -330,7 +333,7 @@ describe('Public video search', () => {
       .mockResolvedValueOnce({ data: { ...videoListFixture, items: [videoListFixture.items[0]], page: 1 } });
     render(<App />);
     search('video');
-    fireEvent.click(await screen.findByRole('button', { name: 'Cargar más' }));
+    await reachEnd();
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Second video' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));

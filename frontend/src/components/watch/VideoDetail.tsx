@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { authenticatedRequest } from '../../auth.ts';
 import { getEnv } from '../../utils/Env.ts';
@@ -6,14 +6,29 @@ import { VideoEngagement } from './VideoEngagement.tsx';
 import { defaultAvatarPath, getPublicProfile, resolveAvatarURL } from '../../userProfile.ts';
 import type { VideoDetail as VideoDetailData } from '../../types/Video.ts';
 import { VideoComments } from './VideoComments.tsx';
+import { CatalogBack } from '../CatalogBack';
+import { emptyCommentDraft, requestVideoLogin } from '../../videoLogin';
+import type { CommentDraft } from '../../videoLogin';
 
 type VideoDetailProps = {
   videoId: number;
   onBack: () => void;
+  backLabel?: string;
   userId?: number;
+  initialDraft?: CommentDraft;
 };
 
-export function VideoDetail({ videoId, onBack, userId }: VideoDetailProps) {
+export function VideoDetail({ videoId, onBack, backLabel, userId, initialDraft }: VideoDetailProps) {
+  const [draft, setDraft] = useState(initialDraft ?? emptyCommentDraft);
+  const latestDraft = useRef(draft);
+  useLayoutEffect(() => {
+    latestDraft.current = draft;
+  }, [draft]);
+
+  function login(expired = false, replyTo?: number) {
+    const current = latestDraft.current;
+    requestVideoLogin(videoId, replyTo === undefined ? current : { ...current, replyTo }, expired);
+  }
   const [video, setVideo] = useState<VideoDetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -79,15 +94,15 @@ export function VideoDetail({ videoId, onBack, userId }: VideoDetailProps) {
     return () => controller.abort();
   }, [video]);
 
+  const back = <CatalogBack onBack={onBack} label={backLabel} />;
+
   if (loading) {
     return (
       <section className="video-detail state-panel">
+        {back}
         <p className="status-message" role="status">
           Cargando vídeo...
         </p>
-        <button className="button button-secondary" onClick={onBack}>
-          Volver al catálogo
-        </button>
       </section>
     );
   }
@@ -95,12 +110,10 @@ export function VideoDetail({ videoId, onBack, userId }: VideoDetailProps) {
   if (error || !video) {
     return (
       <section className="video-detail state-panel">
+        {back}
         <p className="status-message status-error" role="alert">
           {error || 'Vídeo no disponible.'}
         </p>
-        <button className="button button-secondary" onClick={onBack}>
-          Volver al catálogo
-        </button>
       </section>
     );
   }
@@ -112,9 +125,7 @@ export function VideoDetail({ videoId, onBack, userId }: VideoDetailProps) {
 
   return (
     <section className="video-detail">
-      <button className="button button-secondary" onClick={onBack}>
-        Volver al catálogo
-      </button>
+      {back}
 
       {userId !== undefined && userId === video.ownerId && (
         <a className="button" href={`#videos/${video.id}/edit`}>
@@ -157,6 +168,7 @@ export function VideoDetail({ videoId, onBack, userId }: VideoDetailProps) {
       </video>
 
       <VideoEngagement
+        onLogin={login}
         key={`engagement-${video.id}`}
         videoId={video.id}
         userId={userId}
@@ -194,6 +206,9 @@ export function VideoDetail({ videoId, onBack, userId }: VideoDetailProps) {
         )}
       </section>
       <VideoComments
+        draft={draft}
+        onDraft={setDraft}
+        onLogin={login}
         key={`comments-${video.id}`}
         videoId={video.id}
         comments={video.comments}
