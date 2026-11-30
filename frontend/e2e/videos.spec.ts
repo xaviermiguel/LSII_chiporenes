@@ -39,6 +39,7 @@ test('real API handles invalid pagination and unavailable videos', async ({ requ
 });
 
 test('anonymous browser displays the real catalog and opens the persisted detail', async ({ page }) => {
+  const thumbnail = page.waitForRequest(`${api}/media/fixture.webp`);
   await page.goto('/');
   await expect(page.locator('.video-card-title')).toHaveText([
     'E2E first video',
@@ -48,7 +49,9 @@ test('anonymous browser displays the real catalog and opens the persisted detail
   await expect(page.getByRole('status')).toHaveText('No hay más vídeos.');
   await expect(page.getByRole('img', { name: 'logo' })).toBeVisible();
   const video = page.getByRole('button', { name: 'E2E first video' });
-  await expect(video.locator('img')).toHaveAttribute('src', `${api}/media/fixture.webp`);
+  await thumbnail;
+  // The backend fixture is a byte sample rather than a decodable image.
+  await expect(video.getByText('Miniatura no disponible')).toBeVisible();
   const detail = page.waitForResponse(`${api}/api/videos/101`);
   await video.click();
   expect((await detail).ok()).toBeTruthy();
@@ -110,7 +113,7 @@ test('anonymous visitor searches the real API by keyboard and opens the player a
   const results = page.getByRole('list', { name: 'Resultados para «first video»' });
   const result = results.getByRole('button', { name: 'E2E first video' });
   await expect(results.getByRole('listitem')).toHaveCount(1);
-  await expect(result.locator('img')).toHaveAttribute('src', `${api}/media/fixture.webp`);
+  await expect(result.getByText('Miniatura no disponible')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await result.press('Enter');
   await expect(page.getByRole('heading', { name: 'E2E first video' })).toBeVisible();

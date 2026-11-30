@@ -18,7 +18,7 @@ import type { EditingDraft } from './components/studio/VideoEditing.tsx';
 import type { PublicationDraft } from './videoPublication';
 import type { AuthUser } from './auth';
 import { VideoDetail } from './components/watch/VideoDetail.tsx';
-import { getEnv } from './utils/Env';
+import { VideoCard } from './components/VideoCard';
 import type { VideoReturn } from './videoLogin';
 
 const searchRoute = '#buscar?';
@@ -337,24 +337,7 @@ function VideoResults({ onSelectedVideo, query }: VideoResultsProps) {
           <ul className="video-catalog" aria-label={resultsLabel}>
             {videos.map((video) => (
               <li key={video.id}>
-                <button className="video-card" aria-label={video.title} onClick={() => onSelectedVideo(video.id)}>
-                  <span className="video-card-media">
-                    <img
-                      src={
-                        new URL(video.thumbnailUrl, new URL(`${getEnv().MEDIA_BASE_URL}/`, window.location.href)).href
-                      }
-                      alt=""
-                      loading="lazy"
-                    />
-                    <span className="video-card-play" aria-hidden="true">
-                      ▶
-                    </span>
-                  </span>
-                  <span className="video-card-body">
-                    <span className="video-card-title">{video.title}</span>
-                    <span className="video-card-author">{video.user}</span>
-                  </span>
-                </button>
+                <VideoCard video={video} variant="catalog" onOpen={onSelectedVideo} />
               </li>
             ))}
           </ul>

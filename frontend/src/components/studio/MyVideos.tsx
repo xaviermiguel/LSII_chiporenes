@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSession } from '../../SessionContext.tsx';
 import { AuthError } from '../../auth.ts';
-import { getEnv } from '../../utils/Env.ts';
+import { VideoCard } from '../VideoCard';
 import type { VideoListResponse } from '../../types/Video.ts';
 
 import { useVideoPages } from '../../useVideoPages';
@@ -44,17 +44,7 @@ export function MyVideos({ onOpen }: { onOpen: (id: number) => void }) {
         <ul className="video-catalog" aria-label="Tus vídeos">
           {videos.map((video) => (
             <li key={video.id} className="owned-video">
-              <button className="video-card" onClick={() => onOpen(video.id)} aria-label={`Ver ${video.title}`}>
-                <span className="video-card-media">
-                  <img
-                    alt=""
-                    src={new URL(video.thumbnailUrl, new URL(`${getEnv().MEDIA_BASE_URL}/`, window.location.href)).href}
-                  />
-                </span>
-                <span className="video-card-body">
-                  <span className="video-card-title">{video.title}</span>
-                </span>
-              </button>
+              <VideoCard video={video} variant="owned" onOpen={onOpen} />
               <a
                 className="button button-secondary owned-video-edit"
                 href={`#videos/${video.id}/edit`}

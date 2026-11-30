@@ -48,7 +48,9 @@ test('Mis vídeos appends on approach, preserves the reading position and retrie
   await expect(cards).toHaveCount(23);
   await page.getByRole('button', { name: 'Reintentar' }).press('Enter');
   await expect(page.getByRole('status')).toHaveText('No hay más vídeos.');
-  await expect(cards.getByRole('button')).toHaveText(Array.from({ length: 24 }, (_, index) => `Clip ${index + 1}`));
+  await expect(cards.locator('.video-card-title')).toHaveText(
+    Array.from({ length: 24 }, (_, index) => `Clip ${index + 1}`)
+  );
   await expect(page.getByRole('button', { name: /Cargar más|Anterior|Siguiente/ })).toHaveCount(0);
   expect(requests.filter((number) => number !== 0)).toEqual([1, 2, 2]);
 });

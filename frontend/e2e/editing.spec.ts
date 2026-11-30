@@ -46,7 +46,7 @@ for (const width of [320, 1440]) {
       await page.keyboard.press('Tab');
       await expect(edit).toBeFocused();
       await expect(edit).toHaveCSS('outline-style', 'solid');
-      const image = await play.locator('img').boundingBox();
+      const image = await play.locator('.video-card-media').boundingBox();
       const action = await edit.boundingBox();
       if (!image || !action) throw new Error('La miniatura y Editar deben estar visibles');
       const topGap = action.y - image.y;

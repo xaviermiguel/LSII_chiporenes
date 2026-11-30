@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { getEnv } from '../../utils/Env.ts';
+import { VideoCard } from '../VideoCard';
 import type { VideoDetail, VideoListResponse, VideoSummary } from '../../types/Video.ts';
 
 type ProfileVideosProps = {
@@ -61,8 +62,6 @@ export function ProfileVideos({ authorName, authorId, onOpen, onImportedFollower
     return () => controller.abort();
   }, [authorName, authorId, attempt, onImportedFollowers]);
 
-  const mediaBase = new URL(`${getEnv().MEDIA_BASE_URL}/`, window.location.href);
-
   return (
     <section aria-label="Vídeos en ProTube">
       <h2>Vídeos en ProTube</h2>
@@ -89,14 +88,7 @@ export function ProfileVideos({ authorName, authorId, onOpen, onImportedFollower
         <ul className="video-catalog" aria-label="Vídeos publicados">
           {videos.map((video) => (
             <li key={video.id}>
-              <button className="video-card" onClick={() => onOpen(video.id)}>
-                <span className="video-card-media">
-                  <img src={new URL(video.thumbnailUrl, mediaBase).href} alt="" loading="lazy" />
-                </span>
-                <span className="video-card-body">
-                  <span className="video-card-title">{video.title}</span>
-                </span>
-              </button>
+              <VideoCard video={video} variant="profile" onOpen={onOpen} />
             </li>
           ))}
         </ul>

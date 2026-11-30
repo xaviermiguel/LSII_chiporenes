@@ -53,6 +53,68 @@ for (const width of [320, 390, 768, 1440]) {
   });
 }
 
+for (const width of [320, 1440]) {
+  test(`video cards reserve thumbnail and title space at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const longTitle = 'TítuloSinEspacios'.repeat(14);
+    const items = [
+      { title: 'Vertical', thumbnailUrl: '/media/card-vertical.svg' },
+      { title: longTitle, thumbnailUrl: '/media/card-square.svg' },
+      { title: 'Panorámica', thumbnailUrl: '/media/card-wide.svg' },
+      { title: 'Sin imagen', thumbnailUrl: null },
+    ].map((video, i) => ({ ...video, id: i + 1, user: 'Ana', duration: 10 }));
+    await page.route('**/api/videos?*', (route) =>
+      route.fulfill({ json: { items, page: 0, size: items.length, hasNext: false } })
+    );
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/media/card-*.svg', async (route) => {
+      await pending;
+      const url = route.request().url();
+      const w = url.endsWith('vertical.svg') ? 180 : url.endsWith('wide.svg') ? 900 : 360;
+      await route.fulfill({
+        contentType: 'image/svg+xml',
+        body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="360"><rect width="100%" height="100%" fill="teal"/></svg>`,
+      });
+    });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const first = page.getByRole('button', { name: 'Vertical', exact: true });
+    const frame = first.locator('.video-card-media');
+    await expect(frame).toBeVisible();
+    const before = await frame.boundingBox();
+    const titleBefore = await first.locator('.video-card-title').boundingBox();
+    release();
+    for (const item of items.slice(0, 3)) {
+      const card = page.getByRole('button', { name: item.title, exact: true });
+      const image = card.locator('img');
+      await image.scrollIntoViewIfNeeded();
+      await expect.poll(() => image.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      await expect(image).toHaveCSS('object-fit', 'cover');
+      await expect(image).toHaveCSS('object-position', '50% 50%');
+      const box = (await image.boundingBox())!;
+      expect(box.width / box.height).toBeCloseTo(16 / 9, 2);
+    }
+    await page.evaluate(() => window.scrollTo(0, 0));
+    expect(await frame.boundingBox()).toEqual(before);
+    expect(await first.locator('.video-card-title').boundingBox()).toEqual(titleBefore);
+    const long = page.getByRole('button', { name: longTitle, exact: true }).locator('.video-card-title');
+    const height = await long.evaluate((el) => ({
+      visible: el.clientHeight,
+      full: el.scrollHeight,
+      line: parseFloat(getComputedStyle(el).lineHeight),
+    }));
+    expect(Math.abs(height.visible - 2 * height.line)).toBeLessThan(1);
+    expect(height.full).toBeGreaterThan(height.visible);
+    expect((await long.boundingBox())!.height).toBe(titleBefore!.height);
+    const missing = page.getByRole('button', { name: 'Sin imagen' });
+    await expect(missing.getByText('Miniatura no disponible')).toBeVisible();
+    expect((await missing.locator('.video-card-media').boundingBox())!.height).toBe(before!.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  });
+}
+
 test('public profiles and channels share one header and a keyboard link back to the catalog', async ({ page }) => {
   for (const route of ['#users/1', '#channels/name/Test%20channel']) {
     await page.goto('/' + route);
