@@ -27,10 +27,27 @@ function VideoComparison({
   onMetric: (metric: keyof Metrics) => void;
 }) {
   const videos = [...analytics.videos].sort((a, b) => b[metric] - a[metric]);
+  const largestTotal = Math.max(analytics.views, analytics.comments, 1);
   const maximum = videos[0][metric] || 1;
 
   return (
     <>
+      <section className="analytics-chart" aria-labelledby="activity-title">
+        <h2 id="activity-title">Actividad del periodo</h2>
+        <ul className="analytics-activity">
+          {metrics.map((key) => (
+            <li key={key}>
+              <div className="analytics-label">
+                <span>{labels[key]}</span>
+                <strong>{number.format(analytics[key])}</strong>
+              </div>
+              <div className="analytics-track" aria-hidden="true">
+                <div className={`activity-${key}`} style={{ width: `${(analytics[key] / largestTotal) * 100}%` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
       <div className="analytics-totals" role="group" aria-label="Seleccionar métrica del gráfico">
         {metrics.map((key) => (
           <button key={key} type="button" aria-pressed={metric === key} onClick={() => onMetric(key)}>
