@@ -63,3 +63,9 @@ Se reutiliza el prompt de estándar visual. Solicitud del usuario para esta tare
 > Implementa en ProTube un selector de tema con tres opciones: **Sistema**, **Claro** y **Oscuro**. La primera vez que alguien visite la web, usa **Sistema**. En ese modo, respeta `prefers-color-scheme` y actualiza el tema sin recargar la página si cambia la preferencia del dispositivo. Si el usuario elige **Claro** u **Oscuro**, mantén ese tema hasta que elija otro. Guarda la opción seleccionada en `localStorage` y recupérala en visitas posteriores.
 >
 > Integra el selector en la interfaz existente. Debe poder usarse con el teclado e indicar qué opción está activa. Aplica el tema a toda la web, conserva el diseño actual y asegúrate de que los textos, controles e indicadores de foco tengan buen contraste en ambos modos. Sigue las instrucciones de `AGENTS.md`, limita los cambios a lo necesario y verifica los tres modos, la persistencia de la selección y el cambio de tema del sistema sin recargar.
+
+## Gráfico de actividad en Estadísticas (US-11, 2026-12-01)
+
+> Puedes añadir en estadisticas un grafico de los datos de reproducciones y comentarios ?
+
+Aplicar el estándar visual al gráfico de los totales del periodo seleccionado.
