@@ -44,6 +44,7 @@ test('loads zero, adds and removes the like using the confirmed responses and pr
   showComments();
   await screen.findByText('0 Me gusta');
   expect(button()).toHaveAttribute('aria-pressed', 'false');
+  expect(button().querySelector('path')).toHaveAttribute('fill', 'none');
   expect(screen.queryByRole('button', { name: 'Me gusta el comentario de Pau' })).not.toBeInTheDocument();
   expect(likesRequests()).toHaveLength(1);
   expect(likesRequests()[0][1]).toMatchObject({ credentials: 'include', cache: 'no-store' });
@@ -59,6 +60,7 @@ test('loads zero, adds and removes the like using the confirmed responses and pr
   fireEvent.click(button());
   fireEvent.click(button());
   expect(button()).toHaveAttribute('aria-disabled', 'true');
+  expect(button()).toHaveAttribute('aria-busy', 'true');
   expect(screen.getByText('0 Me gusta')).toBeVisible();
   expect(button()).toHaveAttribute('aria-pressed', 'false');
   await act(async () => {});
@@ -69,7 +71,8 @@ test('loads zero, adds and removes the like using the confirmed responses and pr
   await act(async () => confirm(JSON.stringify({ likeCount: 3, likedByMe: true })));
   expect(screen.getByText('3 Me gusta')).toBeVisible();
   expect(button()).toHaveAttribute('aria-pressed', 'true');
-  expect(button()).toHaveTextContent('✓');
+  expect(button()).toHaveAttribute('aria-busy', 'false');
+  expect(button().querySelector('path')).toHaveAttribute('fill', 'currentColor');
 
   fetchMock.mockResponseOnce(JSON.stringify(csrf));
   queueLikes(2, false);

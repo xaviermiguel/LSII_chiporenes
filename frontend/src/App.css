@@ -419,6 +419,21 @@ h2 {
   color: var(--color-primary);
 }
 
+.comment-like-button {
+  width: var(--control-min);
+  padding: 0;
+  color: var(--color-text-muted);
+}
+
+.comment-like-button[aria-pressed='true'] {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.comment-like-button[aria-disabled='true'] {
+  cursor: wait;
+}
+
 .catalog-back {
   width: var(--control-min);
   padding: 0;
@@ -757,6 +772,7 @@ h2 {
 }
 .account-panel > p {
   margin-top: var(--space-3);
+  overflow-wrap: anywhere;
 }
 .owned-video {
   position: relative;

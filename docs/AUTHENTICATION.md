@@ -177,6 +177,24 @@ subida, comentarios, estadísticas y edición no se crean como parte de estas
 tareas. Cuando existan, deben requerir autenticación y, para editar vídeos o
 perfiles y consultar estadísticas propias, comprobar la propiedad de los datos.
 
+`GET /api/auth/profile` devuelve al titular el nombre de usuario, el nombre
+personal, el correo electrónico, la descripción, la fecha de nacimiento y la
+edad calculada en años cumplidos según la fecha del servidor. La fecha y la
+edad son voluntarias. El perfil público expone el usuario, la descripción y
+el avatar. Los vídeos y comentarios de la cuenta muestran el nombre de usuario.
+
+`PATCH /api/auth/profile` requiere sesión y CSRF. Acepta `username`,
+`personName`, `birthDate` (formato AAAA-MM-DD) y `description`. El usuario
+admite de 3 a 30 letras ASCII, números o guiones bajos, se guarda en minúsculas
+y devuelve `409 USERNAME_ALREADY_REGISTERED` si ya existe. Para borrar el
+nombre personal o la fecha, envía una cadena vacía. Una fecha futura devuelve
+`400 INVALID_BIRTH_DATE`. Cualquier campo `email` devuelve `400 INVALID_REQUEST`.
+
+La migración V3 añade los campos con valor inicial nulo y una restricción de
+unicidad. Las cuentas antiguas y los registros que todavía no elijan un usuario
+siguen mostrando su nombre visible anterior en público. Los clientes anteriores
+pueden seguir enviando `displayName` para actualizar ese nombre de reserva.
+
 ## Errores
 
 Formato común:
@@ -190,7 +208,7 @@ Formato común:
 
 | HTTP | Código | Mensaje |
 |---|---|---|
-| `400` | `INVALID_DISPLAY_NAME` | El nombre de usuario debe tener entre 1 y 30 caracteres. |
+| `400` | `INVALID_DISPLAY_NAME` | El nombre visible debe tener entre 1 y 30 caracteres. |
 | `400` | `INVALID_EMAIL` | Introduce un email válido de hasta 254 caracteres. |
 | `400` | `INVALID_PASSWORD` | La contraseña debe tener entre 8 y 72 caracteres ASCII imprimibles, sin espacios al principio ni al final. |
 | `400` | `PASSWORD_MISMATCH` | Las contraseñas no coinciden. |

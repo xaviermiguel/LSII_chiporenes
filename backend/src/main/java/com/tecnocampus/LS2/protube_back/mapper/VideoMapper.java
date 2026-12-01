@@ -11,7 +11,7 @@ public class VideoMapper {
         return new CommentResponse(
                 comment.getId(),
                 comment.getText(),
-                author == null ? comment.getExternalAuthor() : author.getDisplayName(),
+                author == null ? comment.getExternalAuthor() : author.publicName(),
                 comment.getCreatedAt(),
                 comment.getParentId(),
                 author == null ? null : author.getId()

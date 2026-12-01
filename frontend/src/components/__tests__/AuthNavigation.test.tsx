@@ -67,8 +67,7 @@ test.each(['login', 'register'])('%s navigates home and updates header after acc
     return user;
   });
   render(<App />);
-  if (mode === 'register')
-    fireEvent.change(screen.getByLabelText('Nombre de usuario *'), { target: { value: 'Anna' } });
+  if (mode === 'register') fireEvent.change(screen.getByLabelText('Nombre visible *'), { target: { value: 'Anna' } });
   fireEvent.change(screen.getByLabelText('Email *'), { target: { value: user.email } });
   fireEvent.change(screen.getByLabelText('Contraseña *'), { target: { value: 'Password1!' } });
   if (mode === 'register')
@@ -158,7 +157,7 @@ test('waits for recovery before showing a protected screen and preserves session
   expect(screen.getByText('Comprobando sesión…')).toBeInTheDocument();
   expect(screen.queryByDisplayValue(user.email)).not.toBeInTheDocument();
   await act(async () => finish(user));
-  expect(await screen.findByDisplayValue(user.email)).toBeInTheDocument();
+  expect(await screen.findByText(`Correo electrónico: ${user.email}`)).toBeInTheDocument();
   await act(async () => {
     window.location.hash = 'contenido';
     window.dispatchEvent(new HashChangeEvent('hashchange'));
@@ -171,7 +170,7 @@ test('expiry removes protected content and redirects to login', async () => {
   jest.mocked(currentUser).mockResolvedValue(user);
   window.history.replaceState(null, '', '/#profile');
   render(<App />);
-  await screen.findByDisplayValue(user.email);
+  await screen.findByText(`Correo electrónico: ${user.email}`);
   jest.mocked(currentUser).mockResolvedValue(null);
   fireEvent(window, new Event('focus'));
   expect(await screen.findByRole('heading', { name: 'Inicia sesión' })).toBeInTheDocument();

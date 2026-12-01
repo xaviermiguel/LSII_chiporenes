@@ -7,7 +7,7 @@ for (const width of [320, 1440]) {
     const password = 'Test-password1!';
     await page.goto('/#register');
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
-    await expect(page.getByLabel('Nombre de usuario *')).toBeFocused();
+    await expect(page.getByLabel('Nombre visible *')).toBeFocused();
     await expect(page.getByText('Este campo es obligatorio.')).toHaveCount(4);
     await page.keyboard.type('Anna');
     await page.keyboard.press('Tab');
@@ -31,7 +31,7 @@ for (const width of [320, 1440]) {
     await expect(page.getByRole('link', { name: 'Registrarse' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Registrarse' }).click();
-    await page.getByLabel('Nombre de usuario *').fill('Anna');
+    await page.getByLabel('Nombre visible *').fill('Anna');
     await page.getByLabel('Email *').fill(email);
     await page.getByLabel('Contraseña *', { exact: true }).fill(password);
     await page.getByLabel('Confirmar contraseña *').fill(password);
@@ -82,7 +82,7 @@ test('protected navigation recovers session, survives reload and detects server 
   await page.goto('/#upload');
   await expect(page.getByRole('heading', { name: 'Inicia sesión' })).toBeVisible();
   await page.getByRole('link', { name: 'Registrarse', exact: true }).first().click();
-  await page.getByLabel('Nombre de usuario *').fill('Session');
+  await page.getByLabel('Nombre visible *').fill('Session');
   await page.getByLabel('Email *').fill(`session-${Date.now()}@example.com`);
   await page.getByLabel('Contraseña *', { exact: true }).fill('Password1!');
   await page.getByLabel('Confirmar contraseña *').fill('Password1!');

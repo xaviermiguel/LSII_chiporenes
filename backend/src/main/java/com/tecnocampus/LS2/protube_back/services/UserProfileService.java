@@ -27,9 +27,9 @@ public class UserProfileService {
 
         return new UserProfileResponse(
                 user.getId(),
-                user.getDisplayName(),
+                user.publicName(),
                 user.getDescription(), 
-                avatarUrl
+                avatarUrl, user.getUsername()
                 
         );
     }

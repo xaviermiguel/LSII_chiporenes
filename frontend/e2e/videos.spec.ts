@@ -129,7 +129,7 @@ test('anonymous visitor searches the real API by keyboard and opens the player a
 test('signed-in desktop search works from another screen and the logo restores the catalog', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/#register');
-  await page.getByLabel('Nombre de usuario *').fill('Lector');
+  await page.getByLabel('Nombre visible *').fill('Lector');
   await page.getByLabel('Email *').fill(`search-${Date.now()}@example.com`);
   await page.getByLabel('Contraseña *', { exact: true }).fill('Test-password1!');
   await page.getByLabel('Confirmar contraseña *').fill('Test-password1!');
@@ -153,7 +153,7 @@ test('signs in to reply with the keyboard and sees the saved reply after reload'
   const author = 'Violeta';
   const text = `<script>Respuesta ${email}</script>`;
   await page.goto('/#register');
-  await page.getByLabel('Nombre de usuario *').fill(author);
+  await page.getByLabel('Nombre visible *').fill(author);
   await page.getByLabel('Email *').fill(email);
   await page.getByLabel('Contraseña *', { exact: true }).fill(password);
   await page.getByLabel('Confirmar contraseña *').fill(password);
@@ -221,7 +221,7 @@ test('comments and both likes share login and return to the search result withou
   await page.reload();
   await expect(notice).toBeVisible();
   await page.getByRole('main').getByRole('link', { name: 'Registrarse' }).click();
-  await page.getByLabel('Nombre de usuario *').fill('Visitante');
+  await page.getByLabel('Nombre visible *').fill('Visitante');
   await page.getByLabel('Email *').fill(`visitor-${Date.now()}@example.com`);
   await page.getByLabel('Contraseña *', { exact: true }).fill('Test-password1!');
   await page.getByLabel('Confirmar contraseña *').fill('Test-password1!');
@@ -242,7 +242,7 @@ test('an expired comment like returns both drafts after login and never retries 
   const email = `expired-like-${Date.now()}@example.com`;
   const password = 'Test-password1!';
   await page.goto('/#register');
-  await page.getByLabel('Nombre de usuario *').fill('Lector');
+  await page.getByLabel('Nombre visible *').fill('Lector');
   await page.getByLabel('Email *').fill(email);
   await page.getByLabel('Contraseña *', { exact: true }).fill(password);
   await page.getByLabel('Confirmar contraseña *').fill(password);
@@ -279,7 +279,7 @@ test('publishes a top-level comment as a viewer and finds it once after reload',
   const author = 'Lector de ProTube';
   const text = `<b>Comentario de ${email}</b>`;
   await page.goto('/#register');
-  await page.getByLabel('Nombre de usuario *').fill(author);
+  await page.getByLabel('Nombre visible *').fill(author);
   await page.getByLabel('Email *').fill(email);
   await page.getByLabel('Contraseña *', { exact: true }).fill('Test-password1!');
   await page.getByLabel('Confirmar contraseña *').fill('Test-password1!');
@@ -312,7 +312,7 @@ test('publishes a top-level comment as a viewer and finds it once after reload',
 
 test('adds and removes a comment like with the real API and restores it after reload', async ({ page }, testInfo) => {
   await page.goto('/#register');
-  await page.getByLabel('Nombre de usuario *').fill('Violeta');
+  await page.getByLabel('Nombre visible *').fill('Violeta');
   await page.getByLabel('Email *').fill(`like-${Date.now()}-${testInfo.retry}@example.com`);
   await page.getByLabel('Contraseña *', { exact: true }).fill('Test-password1!');
   await page.getByLabel('Confirmar contraseña *').fill('Test-password1!');

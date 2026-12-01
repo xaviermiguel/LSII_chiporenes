@@ -171,15 +171,19 @@ class AuthPostgresTest {
         var account = auth.register(request("Nombre inicial", email));
 
         auth.updateProfile(account.id(),
-                new ProfileRequest(" Nombre actualizado ", email, " Descripción persistida "));
+                new ProfileRequest(" Nombre actualizado ", " Descripción persistida ", "Perfil_21",
+                        "Nombre privado", "2000-02-29"));
 
         var stored = jdbc.queryForMap("""
-            select display_name, description
+            select display_name, description, username, person_name, birth_date
             from public.users
             where id = ?
             """, account.id());
 
         assertEquals("Nombre actualizado", stored.get("display_name"));
         assertEquals("Descripción persistida", stored.get("description"));
+        assertEquals("perfil_21", stored.get("username"));
+        assertEquals("Nombre privado", stored.get("person_name"));
+        assertEquals("2000-02-29", stored.get("birth_date").toString());
     }
 }

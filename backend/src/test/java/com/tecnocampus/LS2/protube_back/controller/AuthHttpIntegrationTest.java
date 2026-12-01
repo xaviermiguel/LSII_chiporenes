@@ -372,18 +372,17 @@ class AuthHttpIntegrationTest {
         var browser = new Browser();
         browser.register(UUID.randomUUID() + "@example.com");
         var before = json(browser.get("/api/auth/profile"));
-        String email = UUID.randomUUID() + "@example.com";
-        var body = Map.of("displayName", " Updated user ", "email", email.toUpperCase(), "description", " About me ");
+        var body = Map.of("displayName", " Updated user ", "description", " About me ");
         assertEquals(403, browser.send("PATCH", "/api/auth/profile", mapper.writeValueAsString(body), Map.of()).statusCode());
         var token = browser.csrf();
         var updated = browser.send("PATCH", "/api/auth/profile", mapper.writeValueAsString(body), Map.of(token.headerName(), token.token()));
         assertEquals(200, updated.statusCode(), updated.body());
         assertEquals(before.path("id"), json(updated).path("id"));
         assertEquals("Updated user", json(updated).path("displayName").asText());
-        assertEquals(email, json(updated).path("email").asText());
+        assertEquals(before.path("email"), json(updated).path("email"));
         assertEquals("About me", json(browser.get("/api/auth/profile")).path("description").asText());
         assertFalse(updated.body().contains("password"));
-        assertEquals(email, json(browser.get("/api/auth/me")).path("email").asText());
+        assertEquals(before.path("email"), json(browser.get("/api/auth/me")).path("email"));
     }
 
     @Test //Test de consulta datos publicos cuenta
@@ -402,7 +401,7 @@ class AuthHttpIntegrationTest {
         var profile = json(response);
 
         assertAll(
-                () -> assertEquals(4, profile.size(), response.body()),
+                () -> assertEquals(5, profile.size(), response.body()),
                 () -> assertEquals(userId, profile.get("id").asLong()),
                 () -> assertEquals("Public user", profile.get("displayName").asText()),
                 () -> assertEquals("", profile.get("description").asText()),
@@ -411,6 +410,51 @@ class AuthHttpIntegrationTest {
 
         var missing = anonymous.get("/api/users/" + Long.MAX_VALUE);
         assertEquals(404, missing.statusCode(), missing.body());
+    }
+
+    @Test
+    void normalizesUniqueUsernamesAndKeepsPersonalFieldsPrivate() throws Exception {
+        var owner = new Browser();
+        owner.register(UUID.randomUUID() + "@example.com");
+        var other = new Browser();
+        other.register(UUID.randomUUID() + "@example.com");
+        var ownerToken = owner.csrf();
+        var otherToken = other.csrf();
+        var ownerHeaders = Map.of(ownerToken.headerName(), ownerToken.token());
+        var otherHeaders = Map.of(otherToken.headerName(), otherToken.token());
+        var birthday = java.time.LocalDate.now().minusYears(25);
+        String path = "/api/auth/profile";
+        var update = owner.send("PATCH", path, mapper.writeValueAsString(Map.of("username", "Profile_25",
+                "personName", "Nombre privado", "birthDate", birthday.toString(), "description", "Público")), ownerHeaders);
+        assertEquals(200, update.statusCode(), update.body());
+        var saved = json(owner.get(path));
+        assertEquals("profile_25", saved.path("username").asText());
+        assertEquals("Nombre privado", saved.path("personName").asText());
+        assertEquals(birthday.toString(), saved.path("birthDate").asText());
+        assertEquals(25, saved.path("age").asInt());
+        assertEquals("profile_25", json(owner.get("/api/auth/me")).path("displayName").asText());
+        var publicProfile = json(new Browser().get("/api/users/" + saved.path("id").asLong()));
+        assertEquals("profile_25", publicProfile.path("username").asText());
+        for (String field : java.util.List.of("email", "personName", "birthDate", "age")) {
+            assertFalse(publicProfile.has(field));
+        }
+        assertError(other.send("PATCH", path, """
+                {"username":"PROFILE_25","description":""}
+                """, otherHeaders), 409, "USERNAME_ALREADY_REGISTERED");
+        assertError(other.send("PATCH", path, """
+                {"username":"José","description":""}
+                """, otherHeaders), 400, "INVALID_USERNAME");
+        assertError(owner.send("PATCH", path, mapper.writeValueAsString(Map.of("description", "",
+                "birthDate", java.time.LocalDate.now().plusDays(1).toString())), ownerHeaders),
+                400, "INVALID_BIRTH_DATE");
+        assertEquals(saved, json(owner.get(path)));
+        assertEquals(200, owner.send("PATCH", path, """
+                {"personName":"","birthDate":"","description":""}
+                """, ownerHeaders).statusCode());
+        var cleared = json(owner.get(path));
+        assertTrue(cleared.path("age").isNull());
+        assertTrue(cleared.path("personName").isNull());
+        assertEquals("profile_25", cleared.path("username").asText());
     }
     //Test permisos entre cuentas
     @Test
@@ -439,7 +483,6 @@ class AuthHttpIntegrationTest {
         var body = Map.of(
                 "id", idA,
                 "displayName", "Public user",
-                "email", emailB,
                 "description", newDescription
         );
 
@@ -765,21 +808,24 @@ class AuthHttpIntegrationTest {
 
 
     @Test
-    void rejectsDuplicateEmailAndInvalidProfileWithoutChangingStoredValues() throws Exception {
-        var first = new Browser(); var second = new Browser();
-        String taken = UUID.randomUUID() + "@example.com";
-        first.register(taken); second.register(UUID.randomUUID() + "@example.com");
+    void rejectsEmailWritesAndInvalidProfileWithoutChangingStoredValues() throws Exception {
+        var second = new Browser();
+        second.register(UUID.randomUUID() + "@example.com");
         var before = json(second.get("/api/auth/profile"));
         var token = second.csrf();
         for (var candidate : java.util.List.of(
-                Map.of("displayName", "Changed", "email", taken, "description", ""),
-                Map.of("displayName", " ", "email", taken, "description", ""),
-                Map.of("displayName", "Changed", "email", "invalid", "description", ""),
-                Map.of("displayName", "Changed", "email", UUID.randomUUID() + "@example.com", "description", "x".repeat(2001)))) {
+                Map.of("displayName", "Changed", "email", UUID.randomUUID() + "@example.com", "description", ""),
+                Map.of("displayName", " ", "description", ""),
+                Map.of("displayName", "Changed", "description", "x".repeat(2001)))) {
             var result = second.send("PATCH", "/api/auth/profile", mapper.writeValueAsString(candidate), Map.of(token.headerName(), token.token()));
-            assertTrue(result.statusCode() == 400 || result.statusCode() == 409, result.body());
+            assertEquals(400, result.statusCode(), result.body());
             assertEquals(before, json(second.get("/api/auth/profile")));
         }
+        var nullEmail = second.send("PATCH", "/api/auth/profile",
+                "{\"displayName\":\"Changed\",\"email\":null,\"description\":\"\"}",
+                Map.of(token.headerName(), token.token()));
+        assertError(nullEmail, 400, "INVALID_REQUEST");
+        assertEquals(before, json(second.get("/api/auth/profile")));
     }
 
     @Test

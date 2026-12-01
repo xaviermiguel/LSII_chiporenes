@@ -5,7 +5,7 @@ import type { AuthUser, Credentials } from '../../auth.ts';
 
 type Field = keyof Credentials;
 const labels: Record<Field, string> = {
-  displayName: 'Nombre de usuario',
+  displayName: 'Nombre visible',
   email: 'Email',
   password: 'Contraseña',
   confirmPassword: 'Confirmar contraseña',
