@@ -39,6 +39,7 @@ test('real API handles invalid pagination and unavailable videos', async ({ requ
 });
 
 test('anonymous browser displays the real catalog and opens the persisted detail', async ({ page }) => {
+  const thumbnail = page.waitForRequest(`${api}/media/fixture.webp`);
   await page.goto('/');
   await expect(page.locator('.video-card-title')).toHaveText([
     'E2E first video',
@@ -48,37 +49,51 @@ test('anonymous browser displays the real catalog and opens the persisted detail
   await expect(page.getByRole('status')).toHaveText('No hay más vídeos.');
   await expect(page.getByRole('img', { name: 'logo' })).toBeVisible();
   const video = page.getByRole('button', { name: 'E2E first video' });
-  await expect(video.locator('img')).toHaveAttribute('src', `${api}/media/fixture.webp`);
+  await thumbnail;
+  // The backend fixture is a byte sample rather than a decodable image.
+  await expect(video.getByText('Miniatura no disponible')).toBeVisible();
   const detail = page.waitForResponse(`${api}/api/videos/101`);
   await video.click();
   expect((await detail).ok()).toBeTruthy();
   await expect(page.getByRole('heading', { name: 'E2E first video' })).toBeVisible();
 });
 
-test('browser appends real API pages and stops at the end', async ({ page }) => {
-  // Three isolated fixtures: request two per page without changing application
-  // defaults or backend data. Every response still comes from the real API.
-  const pages: string[] = [];
-  await page.route('**/api/videos?*', async (route) => {
-    const url = new URL(route.request().url());
-    pages.push(url.searchParams.get('page')!);
-    url.searchParams.set('size', '2');
-    await route.continue({ url: url.href });
+for (const query of ['', 'E2E']) {
+  test(`scrolling appends real API pages and stops at the end of the ${query ? 'search' : 'catalog'}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 600 });
+    // Three isolated fixtures: request two per page without changing application
+    // defaults or backend data. Every response still comes from the real API.
+    const pages: string[] = [];
+    await page.route(query ? '**/api/videos/search?*' : '**/api/videos?*', async (route) => {
+      const url = new URL(route.request().url());
+      if (query) expect(url.searchParams.get('q')).toBe(query);
+      pages.push(url.searchParams.get('page')!);
+      url.searchParams.set('size', '2');
+      await route.continue({ url: url.href });
+    });
+    await page.goto('/');
+    if (query) {
+      const input = page.getByRole('searchbox');
+      await input.fill(query);
+      await input.press('Enter');
+      await expect(page.getByRole('list', { name: 'Resultados para «E2E»' })).toBeVisible();
+    }
+    await expect(page.locator('.video-card-title')).toHaveText(['E2E first video', 'E2E second video']);
+    await page.locator('.video-card').last().scrollIntoViewIfNeeded();
+    await expect(page.locator('.video-card-title')).toHaveText([
+      'E2E first video',
+      'E2E second video',
+      'E2E unavailable file',
+    ]);
+    await expect(page.getByRole('status')).toHaveText('No hay más vídeos.');
+    await expect(page.getByRole('button', { name: 'Cargar más' })).toHaveCount(0);
+    // StrictMode can restart the initial request; subsequent pages are requested once.
+    expect(pages.filter((number) => number === '1')).toHaveLength(1);
+    expect(pages.every((number) => number === '0' || number === '1')).toBeTruthy();
   });
-  await page.goto('/');
-  await expect(page.locator('.video-card-title')).toHaveText(['E2E first video', 'E2E second video']);
-  await page.getByRole('button', { name: 'Cargar más' }).click();
-  await expect(page.locator('.video-card-title')).toHaveText([
-    'E2E first video',
-    'E2E second video',
-    'E2E unavailable file',
-  ]);
-  await expect(page.getByRole('status')).toHaveText('No hay más vídeos.');
-  await expect(page.getByRole('button', { name: 'Cargar más' })).toHaveCount(0);
-  // StrictMode can restart the initial request; subsequent pages are requested once.
-  expect(pages.filter((number) => number === '1')).toHaveLength(1);
-  expect(pages.every((number) => number === '0' || number === '1')).toBeTruthy();
-});
+}
 
 test('browser displays a controlled request failure (mock API)', async ({ page }) => {
   await page.route('**/api/videos?*', (route) => route.fulfill({ status: 503, json: { message: 'Unavailable' } }));
@@ -90,8 +105,7 @@ test('browser displays a controlled request failure (mock API)', async ({ page }
 test('anonymous visitor searches the real API by keyboard and opens the player at mobile width', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto('/');
-  await page.getByRole('navigation').getByRole('link', { name: 'Buscar' }).click();
-  const query = page.getByRole('searchbox', { name: 'Título o descripción' });
+  const query = page.getByRole('banner').getByRole('searchbox', { name: 'Título o descripción' });
   await query.fill('first video');
   const search = page.waitForResponse((response) => response.url().includes('/api/videos/search?') && response.ok());
   await query.press('Enter');
@@ -99,11 +113,37 @@ test('anonymous visitor searches the real API by keyboard and opens the player a
   const results = page.getByRole('list', { name: 'Resultados para «first video»' });
   const result = results.getByRole('button', { name: 'E2E first video' });
   await expect(results.getByRole('listitem')).toHaveCount(1);
-  await expect(result.locator('img')).toHaveAttribute('src', `${api}/media/fixture.webp`);
+  await expect(result.getByText('Miniatura no disponible')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await result.press('Enter');
   await expect(page.getByRole('heading', { name: 'E2E first video' })).toBeVisible();
   await expect(page.locator('video')).toHaveAttribute('src', `${api}/media/fixture.mp4`);
+  await page.getByRole('button', { name: 'Volver a los resultados' }).press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
+  await expect(result).toBeVisible();
+  await page.getByRole('button', { name: 'Limpiar búsqueda' }).press('Enter');
+  await expect(query).toHaveValue('');
+  await expect(page.locator('.video-card-title')).toHaveCount(3);
+});
+
+test('signed-in desktop search works from another screen and the logo restores the catalog', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/#register');
+  await page.getByLabel('Nombre de usuario *').fill('Lector');
+  await page.getByLabel('Email *').fill(`search-${Date.now()}@example.com`);
+  await page.getByLabel('Contraseña *', { exact: true }).fill('Test-password1!');
+  await page.getByLabel('Confirmar contraseña *').fill('Test-password1!');
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await page.getByRole('link', { name: 'Mis vídeos' }).click();
+  const query = page.getByRole('banner').getByRole('searchbox');
+  await query.fill('second video');
+  await query.press('Enter');
+  await expect(page.getByRole('list', { name: 'Resultados para «second video»' }).getByRole('button')).toHaveText(
+    /E2E second video/
+  );
+  await page.getByRole('link', { name: 'ProTube, ir al catálogo' }).press('Enter');
+  await expect(query).toHaveValue('');
+  await expect(page.getByRole('list', { name: 'Vídeos disponibles' }).getByRole('button')).toHaveCount(3);
 });
 
 test('signs in to reply with the keyboard and sees the saved reply after reload', async ({ page }, testInfo) => {
@@ -125,7 +165,9 @@ test('signs in to reply with the keyboard and sees the saved reply after reload'
   await video.click();
   const reply = page.getByRole('button', { name: 'Responder a Test commenter' });
   await reply.press('Enter');
-  await expect(page.getByText('Inicia sesión para responder a este comentario.')).toBeFocused();
+  await expect(page).toHaveURL(/#login$/);
+  await expect(page.getByRole('heading', { name: 'Inicia sesión' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Comentarios' })).toHaveCount(0);
   await page.getByLabel('Email *').fill(email);
   await page.getByLabel('Contraseña *', { exact: true }).fill(password);
   await page.getByLabel('Contraseña *', { exact: true }).press('Enter');
@@ -147,6 +189,89 @@ test('signs in to reply with the keyboard and sees the saved reply after reload'
   await page.reload();
   await video.click();
   await expect(saved).toContainText(author);
+});
+
+test('comments and both likes share login and return to the search result without replaying an action', async ({
+  page,
+}) => {
+  await page.goto('/#buscar?q=first');
+  await page.getByRole('button', { name: 'E2E first video' }).click();
+  const notice = page.getByText('Inicia sesión para comentar o dar Me gusta. Después volverás al vídeo.');
+  const title = page.getByRole('heading', { name: 'E2E first video' });
+  await page.getByRole('link', { name: 'Inicia sesión para comentar' }).click();
+  await expect(notice).toBeVisible();
+  await page.getByRole('button', { name: 'Volver al vídeo' }).click();
+  await expect(title).toBeVisible();
+  await page.getByRole('link', { name: 'Iniciar sesión para dar Me gusta' }).click();
+  await expect(notice).toBeVisible();
+  await page.goBack();
+  await expect(title).toBeVisible();
+
+  const writes: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/videos/') && request.method() !== 'GET') writes.push(request.method());
+  });
+  const like = page.getByRole('button', { name: 'Me gusta el comentario de Test commenter' });
+  await like.press('Enter');
+  await expect(notice).toBeVisible();
+  await page.getByLabel('Email *').fill('unknown@example.com');
+  await page.getByLabel('Contraseña *', { exact: true }).fill('Incorrect-password1!');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page.getByRole('alert')).toContainText('Email o contraseña incorrectos');
+  await page.reload();
+  await expect(notice).toBeVisible();
+  await page.getByRole('main').getByRole('link', { name: 'Registrarse' }).click();
+  await page.getByLabel('Nombre de usuario *').fill('Visitante');
+  await page.getByLabel('Email *').fill(`visitor-${Date.now()}@example.com`);
+  await page.getByLabel('Contraseña *', { exact: true }).fill('Test-password1!');
+  await page.getByLabel('Confirmar contraseña *').fill('Test-password1!');
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await expect(title).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Escribe un comentario' })).toBeVisible();
+  await expect(like).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Me gusta', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  expect(writes).toEqual([]);
+  await page.getByRole('button', { name: 'Volver a los resultados' }).click();
+  await expect(page.getByRole('heading', { name: 'Resultados para «first»' })).toBeVisible();
+});
+
+test('an expired comment like returns both drafts after login and never retries the like', async ({
+  page,
+  context,
+}) => {
+  const email = `expired-like-${Date.now()}@example.com`;
+  const password = 'Test-password1!';
+  await page.goto('/#register');
+  await page.getByLabel('Nombre de usuario *').fill('Lector');
+  await page.getByLabel('Email *').fill(email);
+  await page.getByLabel('Contraseña *', { exact: true }).fill(password);
+  await page.getByLabel('Confirmar contraseña *').fill(password);
+  await page.getByRole('button', { name: 'Crear cuenta' }).click();
+  await page.getByRole('button', { name: 'E2E first video' }).click();
+  const comment = page.getByRole('textbox', { name: 'Escribe un comentario' });
+  const reply = page.getByRole('textbox', { name: 'Responder a Test commenter' });
+  await comment.fill('Comentario pendiente');
+  await page.getByRole('button', { name: 'Responder a Test commenter' }).click();
+  await reply.fill('Respuesta pendiente');
+  const csrf = await (await context.request.get(`${api}/api/auth/csrf`)).json();
+  const logout = await context.request.post(`${api}/api/auth/logout`, { headers: { [csrf.headerName]: csrf.token } });
+  expect(logout.ok()).toBeTruthy();
+  const like = page.getByRole('button', { name: 'Me gusta el comentario de Test commenter' });
+  await like.click();
+  await expect(page.getByText(/Tu sesión ha caducado/)).toBeVisible();
+  await page.reload();
+  const writes: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/videos/') && request.method() !== 'GET') writes.push(request.method());
+  });
+  await page.getByLabel('Email *').fill(email);
+  await page.getByLabel('Contraseña *', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(comment).toHaveValue('Comentario pendiente');
+  await expect(reply).toHaveValue('Respuesta pendiente');
+  await expect(like).toHaveAttribute('aria-disabled', 'false');
+  await expect(like).toHaveAttribute('aria-pressed', 'false');
+  expect(writes).toEqual([]);
 });
 
 test('publishes a top-level comment as a viewer and finds it once after reload', async ({ page }) => {

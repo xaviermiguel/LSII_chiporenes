@@ -3,6 +3,13 @@ import { getEnv } from './utils/Env';
 export type AuthUser = { id: number; displayName: string; email: string };
 export type Credentials = { email: string; password: string; displayName?: string; confirmPassword?: string };
 
+export const passwordRequirements =
+  'Usa entre 8 y 72 caracteres ASCII imprimibles, sin espacios al principio ni al final.';
+
+export function isValidNewPassword(password: string) {
+  return /^[\x20-\x7e]{8,72}$/.test(password) && password === password.trim();
+}
+
 const messages: Record<string, string> = {
   EMAIL_ALREADY_REGISTERED: 'El email ya está registrado.',
   INVALID_CREDENTIALS: 'Email o contraseña incorrectos.',

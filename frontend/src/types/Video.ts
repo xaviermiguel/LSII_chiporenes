@@ -3,7 +3,7 @@ export type VideoSummary = {
   title: string;
   user: string;
   duration: number | null;
-  thumbnailUrl: string;
+  thumbnailUrl?: string | null;
 };
 export type VideoListResponse = {
   items: VideoSummary[];

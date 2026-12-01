@@ -1,10 +1,13 @@
 import './App.css';
+import { VideoListFooter } from './components/VideoListFooter';
 import { useAllVideos } from './useAllVideos.ts';
 import { useEffect, useState } from 'react';
 import { AuthForm } from './components/auth/AuthForm.tsx';
+import { ThemeSelector } from './components/ThemeSelector';
 import { SessionProvider, useSession } from './SessionContext';
 import { ProtectedRoute } from './components/auth/ProtectedRoute.tsx';
 import { AccountProfile } from './components/profiles/AccountProfile.tsx';
+import { ChangePassword } from './components/profiles/ChangePassword.tsx';
 import { PublicProfile } from './components/profiles/PublicProfile.tsx';
 import { ImportedChannel } from './components/profiles/ImportedChannel.tsx';
 import { ImportedCommentProfile } from './components/profiles/ImportedCommentProfile.tsx';
@@ -16,15 +19,26 @@ import type { EditingDraft } from './components/studio/VideoEditing.tsx';
 import type { PublicationDraft } from './videoPublication';
 import type { AuthUser } from './auth';
 import { VideoDetail } from './components/watch/VideoDetail.tsx';
-import { getEnv } from './utils/Env';
+import { VideoCard } from './components/VideoCard';
+import type { VideoReturn } from './videoLogin';
+
+const searchRoute = '#buscar?';
+
+function queryFromHash(hash: string) {
+  return hash.startsWith(searchRoute)
+    ? (new URLSearchParams(hash.slice(searchRoute.length)).get('q') ?? '').trim()
+    : '';
+}
 
 function AppContent() {
-  const [selectedVideoId, setSelectedVideoId] = useState<number | null>(null);
+  const [selectedVideoId, setSelectedVideoId] = useState<number | null>(() => window.history.state?.videoId ?? null);
+  const [videoReturn, setVideoReturn] = useState<VideoReturn | undefined>(() => window.history.state?.videoReturn);
   const [accountNotice, setAccountNotice] = useState('');
   const [page, setPage] = useState(window.location.hash);
+  const searchQuery = queryFromHash(page);
+  const [searchInput, setSearchInput] = useState(searchQuery);
   const linkedVideoId = Number(/^#videos\/([1-9]\d*)$/.exec(page)?.[1]);
   const detailId = Number.isSafeInteger(linkedVideoId) ? linkedVideoId : selectedVideoId;
-  const [searchQuery, setSearchQuery] = useState('');
   const [editingDrafts, setEditingDrafts] = useState<Record<string, EditingDraft | undefined>>({});
   const [publicationDraft, setPublicationDraft] = useState<PublicationDraft>({
     title: '',
@@ -46,6 +60,25 @@ function AppContent() {
   }
   const draftKey = `${user?.id}:${editingId}`;
 
+  function closeVideo() {
+    window.history.replaceState(null, '');
+    if (Number.isSafeInteger(linkedVideoId)) window.location.hash = 'contenido';
+    setSelectedVideoId(null);
+    setVideoReturn(undefined);
+    document.getElementById('contenido')?.focus();
+  }
+
+  function search(query: string) {
+    const trimmed = query.trim();
+    const hash = trimmed ? `${searchRoute}${new URLSearchParams({ q: trimmed })}` : '#contenido';
+    setSearchInput(trimmed);
+    if (window.location.hash !== hash) {
+      window.location.hash = hash;
+    } else {
+      closeVideo();
+    }
+  }
+
   function openVideo(id: number) {
     window.history.replaceState(null, '', '#contenido');
     setPage('#contenido');
@@ -55,17 +88,39 @@ function AppContent() {
 
   useEffect(() => {
     const navigate = () => {
-      setPage(window.location.hash);
-      setSelectedVideoId(null);
+      const hash = window.location.hash;
+      const state = window.history.state;
+      const authPage = hash === '#login' || hash === '#register';
+      const previousAuthPage = page === '#login' || page === '#register';
+      const journey = state?.videoReturn ?? (previousAuthPage ? videoReturn : undefined);
+      if (authPage && journey) window.history.replaceState({ videoReturn: journey }, '');
+      const returning = previousAuthPage && journey && state?.videoId === journey.videoId;
+      setVideoReturn(authPage || returning ? journey : undefined);
+      setPage(hash);
+      setSearchInput(queryFromHash(hash));
+      setSelectedVideoId(state?.videoId ?? null);
       document.getElementById('contenido')?.focus();
     };
     window.addEventListener('hashchange', navigate);
     return () => window.removeEventListener('hashchange', navigate);
-  }, []);
+  }, [page, videoReturn]);
+
+  function returnToVideo(journey: VideoReturn) {
+    const hash = journey.origin || '#contenido';
+    window.history.replaceState(null, '', hash);
+    setPage(hash);
+    setSearchInput(queryFromHash(hash));
+    setSelectedVideoId(journey.videoId);
+    document.getElementById('contenido')?.focus();
+  }
 
   function authenticated(value: AuthUser) {
     setAuthenticated(value);
     setAccountNotice('');
+    if (videoReturn) {
+      returnToVideo(videoReturn);
+      return;
+    }
     setSelectedVideoId(null);
     setPage('#contenido');
     window.location.hash = 'contenido';
@@ -89,7 +144,10 @@ function AppContent() {
           <a
             className="brand"
             href="#contenido"
-            onClick={() => setSelectedVideoId(null)}
+            onClick={() => {
+              closeVideo();
+              setSearchInput('');
+            }}
             aria-label="ProTube, ir al catálogo"
           >
             <img src="/protube-logo-removebg-preview.png" alt="logo" width="48" height="48" />
@@ -97,18 +155,32 @@ function AppContent() {
               Pro<span className="brand-accent">Tube</span>
             </span>
           </a>
-          <nav className="header-nav" aria-label="Navegación principal">
-            {user ? (
-              <span className="account-name">Hola, {user.displayName}</span>
-            ) : (
-              <span className="header-caption">Un espacio para descubrir.</span>
-            )}
-            <a className="nav-link" href="#contenido" onClick={() => setSelectedVideoId(null)}>
-              Explorar
-            </a>
-            <a className="nav-link" href="#buscar" onClick={() => setSelectedVideoId(null)}>
+          <form
+            className="video-search"
+            role="search"
+            aria-label="Buscar vídeos"
+            onSubmit={(event) => {
+              event.preventDefault();
+              search(searchInput);
+            }}
+          >
+            <div className="form-field">
+              <label className="visually-hidden" htmlFor="video-query">
+                Título o descripción
+              </label>
+              <input
+                id="video-query"
+                type="search"
+                placeholder="Título o descripción"
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+              />
+            </div>
+            <button className="button" type="submit">
               Buscar
-            </a>
+            </button>
+          </form>
+          <nav className="header-nav" aria-label="Navegación principal">
             {user ? (
               <>
                 <a className="nav-link" href="#upload">
@@ -138,6 +210,7 @@ function AppContent() {
                 </a>
               </>
             )}
+            <ThemeSelector />
           </nav>
         </div>
       </header>
@@ -153,10 +226,11 @@ function AppContent() {
           </p>
         )}
         {page === '#profile' ||
+        page === '#profile/password' ||
         page === '#analytics' ||
         page === '#my-videos' ||
         page === '#upload' ||
-        /^#videos\/[^/]+\/edit$/.test(page) ? (
+        editingId ? (
           <ProtectedRoute>
             {page === '#upload' ? (
               <VideoPublication
@@ -180,7 +254,10 @@ function AppContent() {
             ) : page === '#analytics' ? (
               <VideoAnalytics key={user?.id} />
             ) : page === '#profile' ? (
-              <AccountProfile
+              <AccountProfile />
+            ) : page === '#profile/password' ? (
+              <ChangePassword
+                key={user?.id}
                 onPasswordChanged={() => {
                   setAuthenticated(null);
                   setAccountNotice('Contraseña actualizada. Inicia sesión con tu nueva contraseña.');
@@ -189,7 +266,7 @@ function AppContent() {
                 }}
               />
             ) : (
-              <MyVideos onOpen={openVideo} />
+              <MyVideos key={user?.id} onOpen={openVideo} />
             )}
           </ProtectedRoute>
         ) : commentProfile ? (
@@ -204,151 +281,84 @@ function AppContent() {
         ) : publicProfileId ? (
           <PublicProfile key={publicProfileId} userId={publicProfileId} onOpen={openVideo} />
         ) : page === '#login' || page === '#register' ? (
-          <AuthForm key={page} mode={page === '#register' ? 'register' : 'login'} onSuccess={authenticated} />
+          <AuthForm
+            key={page}
+            mode={page === '#register' ? 'register' : 'login'}
+            onSuccess={authenticated}
+            videoNotice={
+              videoReturn &&
+              (videoReturn.expired
+                ? 'Tu sesión ha caducado. Inicia sesión para continuar en el vídeo.'
+                : 'Inicia sesión para comentar o dar Me gusta. Después volverás al vídeo.')
+            }
+            onCancel={videoReturn && (() => returnToVideo(videoReturn))}
+          />
         ) : detailId === null ? (
-          page === '#buscar' ? (
-            <SearchPage query={searchQuery} onSearch={setSearchQuery} onSelectedVideo={setSelectedVideoId} />
-          ) : (
-            <ContentApp onSelectedVideo={setSelectedVideoId} />
-          )
+          <section aria-labelledby="catalog-title">
+            {searchQuery ? (
+              <div className="section-heading">
+                <h1 id="catalog-title">Resultados para «{searchQuery}»</h1>
+                <button className="button button-secondary" onClick={() => search('')}>
+                  Limpiar búsqueda
+                </button>
+              </div>
+            ) : (
+              <div className="catalog-intro">
+                <p className="eyebrow">Catálogo público</p>
+                <h1 id="catalog-title">Descubre algo nuevo.</h1>
+                <p>Explora los vídeos de la comunidad y encuentra tu próxima inspiración.</p>
+              </div>
+            )}
+            <VideoResults key={searchQuery} query={searchQuery || undefined} onSelectedVideo={setSelectedVideoId} />
+          </section>
         ) : (
           <VideoDetail
             key={detailId}
+            initialDraft={videoReturn?.videoId === detailId ? videoReturn.draft : undefined}
             videoId={detailId}
             userId={user?.id}
-            onBack={() => {
-              setSelectedVideoId(null);
-              if (Number.isSafeInteger(linkedVideoId)) window.location.hash = 'contenido';
-            }}
+            backLabel={searchQuery ? 'Volver a los resultados' : undefined}
+            onBack={closeVideo}
           />
         )}
       </main>
     </div>
   );
 }
-type ContentAppProps = {
+type VideoResultsProps = {
   onSelectedVideo: (id: number) => void;
+  query?: string;
 };
 
-function SearchPage({
-  query,
-  onSearch,
-  onSelectedVideo,
-}: ContentAppProps & { query: string; onSearch: (query: string) => void }) {
-  const [input, setInput] = useState(query);
-
-  return (
-    <section aria-labelledby="search-title">
-      <div className="catalog-intro">
-        <h1 id="search-title">Buscar vídeos</h1>
-      </div>
-      <form
-        className="video-search"
-        role="search"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const nextQuery = input.trim();
-          if (nextQuery) onSearch(nextQuery);
-        }}
-      >
-        <div className="form-field">
-          <label htmlFor="video-query">Título o descripción</label>
-          <input id="video-query" type="search" value={input} onChange={(event) => setInput(event.target.value)} />
-        </div>
-        <button className="button" type="submit">
-          Buscar
-        </button>
-      </form>
-      {query && <VideoResults key={query} query={query} onSelectedVideo={onSelectedVideo} />}
-    </section>
-  );
-}
-
-function ContentApp({ onSelectedVideo }: ContentAppProps) {
-  return (
-    <section aria-labelledby="catalog-title">
-      <div className="catalog-intro">
-        <p className="eyebrow">Catálogo público</p>
-        <h1 id="catalog-title">Descubre algo nuevo.</h1>
-        <p>Explora los vídeos de la comunidad y encuentra tu próxima inspiración.</p>
-      </div>
-      <VideoResults onSelectedVideo={onSelectedVideo} />
-    </section>
-  );
-}
-
-function VideoResults({ onSelectedVideo, query }: ContentAppProps & { query?: string }) {
+function VideoResults({ onSelectedVideo, query }: VideoResultsProps) {
   const { value: videos, message, loading, hasNext, loadMore } = useAllVideos(query);
   const resultsLabel = query === undefined ? 'Vídeos disponibles' : `Resultados para «${query}»`;
-
   return (
     <>
-      {loading === 'loading' && videos.length === 0 ? (
-        <p className="status-message" role="status">
-          {query === undefined ? 'Cargando vídeos...' : 'Buscando vídeos...'}
-        </p>
-      ) : loading === 'error' && videos.length === 0 ? (
-        <div className="state-panel">
-          <p className="status-message status-error" role="alert">
-            {message}
-          </p>
-          <button className="button" onClick={() => void loadMore()}>
-            Reintentar
-          </button>
-        </div>
-      ) : videos.length === 0 ? (
-        <p className="status-message" role={query === undefined ? undefined : 'status'}>
-          {query === undefined ? 'No hay vídeos disponibles.' : `No se encontraron vídeos para «${query}».`}
-        </p>
-      ) : (
+      {videos.length > 0 && (
         <>
           <div className="section-heading">
-            <h2>{resultsLabel}:</h2>
+            {query === undefined && <h2>{resultsLabel}:</h2>}
             <span className="catalog-count">{videos.length} en esta selección</span>
           </div>
           <ul className="video-catalog" aria-label={resultsLabel}>
             {videos.map((video) => (
               <li key={video.id}>
-                <button className="video-card" aria-label={video.title} onClick={() => onSelectedVideo(video.id)}>
-                  <span className="video-card-media">
-                    <img
-                      src={
-                        new URL(video.thumbnailUrl, new URL(`${getEnv().MEDIA_BASE_URL}/`, window.location.href)).href
-                      }
-                      alt=""
-                      loading="lazy"
-                    />
-                    <span className="video-card-play" aria-hidden="true">
-                      ▶
-                    </span>
-                  </span>
-                  <span className="video-card-body">
-                    <span className="video-card-title">{video.title}</span>
-                    <span className="video-card-author">{video.user}</span>
-                  </span>
-                </button>
+                <VideoCard video={video} variant="catalog" onOpen={onSelectedVideo} />
               </li>
             ))}
           </ul>
-          <div className="catalog-footer">
-            {loading === 'error' && (
-              <p className="status-message status-error" role="alert">
-                {message}
-              </p>
-            )}
-            {hasNext && (
-              <button className="button" disabled={loading === 'loading'} onClick={() => void loadMore()}>
-                {loading === 'loading' ? 'Cargando más vídeos...' : loading === 'error' ? 'Reintentar' : 'Cargar más'}
-              </button>
-            )}
-            {!hasNext && (
-              <p className="status-message" role="status">
-                No hay más vídeos.
-              </p>
-            )}
-          </div>
         </>
       )}
+      <VideoListFooter
+        loading={loading}
+        hasNext={hasNext}
+        loadMore={loadMore}
+        message={message}
+        empty={videos.length === 0}
+        loadingMessage={query === undefined ? 'Cargando vídeos...' : 'Buscando vídeos...'}
+        emptyMessage={query === undefined ? 'No hay vídeos disponibles.' : `No se encontraron vídeos para «${query}».`}
+      />
     </>
   );
 }
