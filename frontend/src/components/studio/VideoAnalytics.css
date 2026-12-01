@@ -119,3 +119,15 @@
 .analytics-track > div {
   background: var(--color-primary);
 }
+
+.analytics-activity {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.analytics-track > .activity-comments {
+  background: var(--color-info);
+}
