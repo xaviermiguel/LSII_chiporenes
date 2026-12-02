@@ -4,11 +4,21 @@ import { useSession } from '../../SessionContext.tsx';
 import { AuthError } from '../../auth.ts';
 import { AccountAvatar } from './AccountAvatar.tsx';
 
-type Profile = { id: number; displayName: string; email: string; description: string };
-const profileFields = ['displayName', 'email', 'description'] as const;
+type Profile = {
+  id: number;
+  displayName: string;
+  email: string;
+  description: string;
+  username: string | null;
+  personName: string | null;
+  birthDate: string | null;
+  age: number | null;
+};
+const profileFields = ['username', 'personName', 'birthDate', 'description'] as const;
 const labels = {
-  displayName: 'Nombre de usuario',
-  email: 'Email',
+  username: 'Nombre de usuario',
+  personName: 'Nombre de persona (opcional)',
+  birthDate: 'Fecha de nacimiento (opcional)',
   description: 'Descripción',
 };
 
@@ -68,7 +78,7 @@ export function AccountProfile() {
       const updated: Profile = await response.json();
       if (!mounted.current) return;
       setProfile(updated);
-      authenticated(updated);
+      authenticated({ id: updated.id, displayName: updated.displayName, email: updated.email });
       setNotice('Perfil actualizado.');
     } catch (cause) {
       setError(
@@ -95,6 +105,8 @@ export function AccountProfile() {
       </section>
     );
   if (!profile) return <p role="status">Cargando perfil…</p>;
+  const today = new Date();
+  const maxBirthDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   return (
     <section className="account-page" aria-labelledby="account-title">
       <div className="section-heading">
@@ -128,13 +140,15 @@ export function AccountProfile() {
         <AccountAvatar key={profile.id} userId={profile.id} />
         <form className="account-panel" onSubmit={submit} aria-busy={pending}>
           <h2>Información personal</h2>
+          <p>Correo electrónico: {profile.email}</p>
+          <p>Edad: {profile.age == null ? 'Sin indicar' : `${profile.age} años`}</p>
           <fieldset disabled={pending}>
             <legend className="visually-hidden">Datos del perfil</legend>
             {profileFields.map((field) => (
               <div className="form-field" key={field}>
                 <label htmlFor={`profile-${field}`}>
                   {labels[field]}
-                  {field !== 'description' ? ' *' : ''}
+                  {field === 'username' ? ' *' : ''}
                 </label>
                 {field === 'description' ? (
                   <textarea
@@ -149,17 +163,26 @@ export function AccountProfile() {
                   <input
                     id={`profile-${field}`}
                     name={field}
-                    type={field === 'email' ? 'email' : 'text'}
-                    required
-                    maxLength={field === 'email' ? 254 : undefined}
-                    autoComplete={field === 'email' ? 'email' : 'nickname'}
-                    value={profile[field]}
+                    type={field === 'birthDate' ? 'date' : 'text'}
+                    required={field === 'username'}
+                    pattern={field === 'username' ? '[A-Za-z0-9_]{3,30}' : undefined}
+                    maxLength={field === 'personName' ? 100 : undefined}
+                    min={field === 'birthDate' ? '0001-01-01' : undefined}
+                    max={field === 'birthDate' ? maxBirthDate : undefined}
+                    autoComplete={{ username: 'username', personName: 'name', birthDate: 'bday' }[field]}
+                    aria-describedby={field === 'username' ? 'profile-username-help' : undefined}
+                    placeholder={field === 'username' && !profile.username ? profile.displayName : undefined}
+                    value={profile[field] ?? ''}
                     onChange={(event) => setProfile({ ...profile, [field]: event.target.value })}
                   />
                 )}
+                {field === 'username' && (
+                  <p id="profile-username-help" className="muted-text">
+                    Público. Usa de 3 a 30 letras ASCII, números o guiones bajos.
+                  </p>
+                )}
               </div>
             ))}
-            <p className="muted-text">Nombre: hasta 30 caracteres. Descripción: hasta 2000.</p>
             <button className="button" type="submit">
               {pending ? 'Guardando…' : 'Guardar perfil'}
             </button>

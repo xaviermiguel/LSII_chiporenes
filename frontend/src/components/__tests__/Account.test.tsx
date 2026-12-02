@@ -24,31 +24,50 @@ beforeEach(() => {
 });
 
 test('loads and saves profile and updates the shared mockAuthenticated user', async () => {
-  const updated = { ...profile, displayName: 'Anna nueva' };
+  const updated = { ...profile, displayName: 'anna_nueva', username: 'anna_nueva', age: 25 };
   mockRequest.mockResolvedValueOnce(response(profile)).mockResolvedValueOnce(response(updated));
   render(<AccountProfile />);
-  fireEvent.change(await screen.findByLabelText('Nombre de usuario *'), { target: { value: updated.displayName } });
+  const username = await screen.findByLabelText('Nombre de usuario *');
+  expect(username).toHaveValue('');
+  expect(screen.getByText('Edad: Sin indicar')).toBeVisible();
+  fireEvent.change(username, { target: { value: 'no válido' } });
+  fireEvent.submit(screen.getByRole('button', { name: 'Guardar perfil' }).closest('form')!);
+  expect(mockRequest).toHaveBeenCalledTimes(1);
+  fireEvent.change(username, { target: { value: updated.username } });
+  fireEvent.change(screen.getByLabelText('Nombre de persona (opcional)'), { target: { value: 'Anna Pérez' } });
+  fireEvent.change(screen.getByLabelText('Fecha de nacimiento (opcional)'), { target: { value: '2000-01-01' } });
+  expect(screen.getByText('Correo electrónico: anna@example.com')).toBeVisible();
+  expect(screen.queryByRole('textbox', { name: /correo/i })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Guardar perfil' }));
   expect(await screen.findByRole('status')).toHaveTextContent('Perfil actualizado.');
-  expect(mockAuthenticated).toHaveBeenCalledWith(updated);
+  expect(screen.getByText('Edad: 25 años')).toBeVisible();
+  expect(mockAuthenticated).toHaveBeenCalledWith({ id: 1, displayName: updated.displayName, email: profile.email });
   expect(mockRequest).toHaveBeenLastCalledWith(
     '/auth/profile',
-    expect.objectContaining({ method: 'PATCH', body: JSON.stringify(updated, ['displayName', 'email', 'description']) })
+    expect.objectContaining({
+      method: 'PATCH',
+      body: JSON.stringify({
+        username: updated.username,
+        personName: 'Anna Pérez',
+        birthDate: '2000-01-01',
+        description: profile.description,
+      }),
+    })
   );
 });
 
-test('retries profile recovery and reports duplicate email without losing entered fields', async () => {
+test('retries profile recovery and reports an invalid name without losing entered fields', async () => {
   mockRequest
     .mockRejectedValueOnce(new Error('offline'))
     .mockResolvedValueOnce(response(profile))
-    .mockRejectedValueOnce(new AuthError('EMAIL_ALREADY_REGISTERED', 409));
+    .mockRejectedValueOnce(new AuthError('USERNAME_ALREADY_REGISTERED', 409));
   render(<AccountProfile />);
   expect(await screen.findByRole('alert')).toHaveTextContent('cargar tu perfil');
   fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
-  fireEvent.change(await screen.findByLabelText('Email *'), { target: { value: 'taken@example.com' } });
+  fireEvent.change(await screen.findByLabelText('Nombre de usuario *'), { target: { value: 'nombre_nuevo' } });
   fireEvent.click(screen.getByRole('button', { name: 'Guardar perfil' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('ya está registrado');
-  expect(screen.getByLabelText('Email *')).toHaveValue('taken@example.com');
+  expect(await screen.findByRole('alert')).toHaveTextContent('ya está en uso');
+  expect(screen.getByLabelText('Nombre de usuario *')).toHaveValue('nombre_nuevo');
   expect(mockAuthenticated).not.toHaveBeenCalled();
 });
 

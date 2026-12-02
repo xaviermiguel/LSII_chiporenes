@@ -78,14 +78,23 @@ export function CommentLikes({ videoId, commentId, author, onLogin }: CommentLik
   return (
     <div>
       <button
-        className="button button-secondary"
+        className="button button-secondary comment-like-button"
         type="button"
         aria-label={`Me gusta el comentario de ${author}`}
         aria-pressed={liked}
         aria-disabled={disabled}
+        aria-busy={pending}
         onClick={() => void toggle()}
       >
-        {liked && <span aria-hidden="true">✓ </span>}Me gusta
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
+          <path
+            d="M12 21 3.8 12.8C-1 8 6 1 11 6l1 1 1-1c5-5 12 2 7.2 6.8Z"
+            fill={liked ? 'currentColor' : 'none'}
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+        </svg>
       </button>{' '}
       <span aria-live="polite">
         {confirmed ? `${confirmed.likes.likeCount} Me gusta` : loadError ? 'Sin contador' : 'Cargando likes…'}

@@ -5,6 +5,7 @@ import com.tecnocampus.LS2.protube_back.dto.ApiError;
 import com.tecnocampus.LS2.protube_back.services.exceptions.AuthValidationException;
 import com.tecnocampus.LS2.protube_back.services.exceptions.AuthenticationRequiredException;
 import com.tecnocampus.LS2.protube_back.services.exceptions.DuplicateEmailException;
+import com.tecnocampus.LS2.protube_back.services.exceptions.DuplicateUsernameException;
 import com.tecnocampus.LS2.protube_back.services.exceptions.InvalidCredentialsException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,6 +30,12 @@ public class AuthExceptionHandler {
                 .body(new ApiError("INVALID_CREDENTIALS", "Email o contraseña incorrectos."));
     }
 
+    @ExceptionHandler(DuplicateUsernameException.class)
+    ResponseEntity<ApiError> duplicateUsername() {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ApiError("USERNAME_ALREADY_REGISTERED", "Ese nombre de usuario ya está en uso."));
+    }
+
     @ExceptionHandler(AuthenticationRequiredException.class)
     ResponseEntity<ApiError> authenticationRequired() {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -45,6 +52,9 @@ public class AuthExceptionHandler {
             case PASSWORD -> new ApiError("INVALID_PASSWORD",
                     "La contraseña debe tener entre 8 y 72 caracteres ASCII imprimibles, sin espacios al principio ni al final.");
             case DESCRIPTION -> new ApiError("INVALID_DESCRIPTION", "La descripción admite hasta 2000 caracteres.");
+            case USERNAME -> new ApiError("INVALID_USERNAME", "Usa de 3 a 30 letras ASCII, números o guiones bajos.");
+            case PERSON_NAME -> new ApiError("INVALID_PERSON_NAME", "El nombre admite hasta 100 caracteres.");
+            case BIRTH_DATE -> new ApiError("INVALID_BIRTH_DATE", "La fecha de nacimiento no puede ser futura.");
             case CURRENT_PASSWORD -> new ApiError("CURRENT_PASSWORD_INVALID", "La contraseña actual no es correcta.");
             case PASSWORD_CONFIRMATION -> new ApiError("PASSWORD_MISMATCH", "Las contraseñas no coinciden.");
         });

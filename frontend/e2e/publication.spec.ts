@@ -19,7 +19,7 @@ for (const width of [320, 1440]) {
     await page.goto('/#upload');
     await expect(page.getByRole('heading', { name: 'Inicia sesión' })).toBeVisible();
     await page.getByRole('link', { name: 'Registrarse', exact: true }).first().click();
-    await page.getByLabel('Nombre de usuario *').fill('Publisher');
+    await page.getByLabel('Nombre visible *').fill('Publisher');
     await page.getByLabel('Email *').fill(`publish-${width}-${Date.now()}@example.com`);
     await page.getByLabel('Contraseña *', { exact: true }).fill('Password1!');
     await page.getByLabel('Confirmar contraseña *').fill('Password1!');

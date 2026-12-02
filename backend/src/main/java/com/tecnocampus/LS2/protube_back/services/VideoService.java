@@ -97,7 +97,7 @@ public class VideoService {
         return new VideoDetailResponse(
                 video.getId(),
                 video.getTitle(),
-                externalAuthor == null ? owner.getDisplayName() : externalAuthor,
+                externalAuthor == null ? owner.publicName() : externalAuthor,
                 video.getDurationSeconds(),
                 mediaUrl(video.getThumbnailPath()),
                 video.getDescription(),
@@ -126,7 +126,7 @@ public class VideoService {
 
     private String displayedAuthor(Video video) {
         var externalAuthor = displayedExternalAuthor(video);
-        return externalAuthor == null ? video.getOwner().getDisplayName() : externalAuthor;
+        return externalAuthor == null ? video.getOwner().publicName() : externalAuthor;
     }
 
     private String displayedExternalAuthor(Video video) {

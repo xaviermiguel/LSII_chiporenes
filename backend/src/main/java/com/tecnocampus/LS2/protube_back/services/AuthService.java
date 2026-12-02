@@ -11,6 +11,7 @@ import com.tecnocampus.LS2.protube_back.repository.UserRepository;
 import com.tecnocampus.LS2.protube_back.services.exceptions.AuthValidationException;
 import com.tecnocampus.LS2.protube_back.services.exceptions.AuthenticationRequiredException;
 import com.tecnocampus.LS2.protube_back.services.exceptions.DuplicateEmailException;
+import com.tecnocampus.LS2.protube_back.services.exceptions.DuplicateUsernameException;
 import com.tecnocampus.LS2.protube_back.services.exceptions.InvalidCredentialsException;
 import org.hibernate.exception.ConstraintViolationException;
 import org.postgresql.util.PSQLException;
@@ -19,12 +20,16 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.Period;
+import java.time.format.DateTimeParseException;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
 @Service
 public class AuthService {
+    private static final Pattern USERNAME = Pattern.compile("[a-zA-Z0-9_]{3,30}");
     // Dot-separated local parts and domain labels exclude whitespace and malformed addresses.
     private static final Pattern EMAIL = Pattern.compile(
             "[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@"
@@ -114,40 +119,63 @@ public class AuthService {
     public ProfileResponse updateProfile(Long id, ProfileRequest request) {
         User user = requireUser(id);
 
-        if (request == null || blank(request.displayName())
-                || blank(request.email()) || request.description() == null) {
+        if (request == null || request.description() == null) {
             throw new AuthValidationException(AuthValidationException.Reason.MISSING_FIELDS);
         }
 
-        String name = request.displayName().strip();
-        if (name.codePointCount(0, name.length()) > 30) {
-            throw new AuthValidationException(AuthValidationException.Reason.DISPLAY_NAME);
+        if (request.displayName() != null) {
+            String name = request.displayName().strip();
+            if (name.isEmpty() || name.codePointCount(0, name.length()) > 30) {
+                throw new AuthValidationException(AuthValidationException.Reason.DISPLAY_NAME);
+            }
+            user.setDisplayName(name);
         }
-
-        String email = normalizeEmail(request.email());
-        validateEmail(email);
 
         if (request.description().length() > 2000) {
             throw new AuthValidationException(AuthValidationException.Reason.DESCRIPTION);
         }
 
-        if (users.findByEmailIgnoreCase(email)
-                .filter(other -> !other.getId().equals(id)).isPresent()) {
-            throw new DuplicateEmailException();
+        if (request.username() != null) {
+            String username = request.username();
+            if (!USERNAME.matcher(username).matches()) {
+                throw new AuthValidationException(AuthValidationException.Reason.USERNAME);
+            }
+            username = username.toLowerCase(Locale.ROOT);
+            if (users.existsByUsernameAndIdNot(username, id)) {
+                throw new DuplicateUsernameException();
+            }
+            user.setUsername(username);
         }
-
-        user.setDisplayName(name);
-        user.setEmail(email);
+        if (request.personName() != null) {
+            String personName = request.personName().strip();
+            if (personName.length() > 100) {
+                throw new AuthValidationException(AuthValidationException.Reason.PERSON_NAME);
+            }
+            user.setPersonName(personName.isEmpty() ? null : personName);
+        }
+        if (request.birthDate() != null) {
+            user.setBirthDate(parseBirthDate(request.birthDate()));
+        }
         user.setDescription(request.description().strip());
-
         try {
             return profileResponse(users.saveAndFlush(user));
         } catch (DataIntegrityViolationException exception) {
-            if (isDuplicateEmail(exception)) {
-                throw new DuplicateEmailException();
+            if (violatesUniqueConstraint(exception, "users_username_unique")) {
+                throw new DuplicateUsernameException();
             }
             throw exception;
         }
+    }
+
+    private static LocalDate parseBirthDate(String value) {
+        if (value.isEmpty()) return null;
+        try {
+            LocalDate date = LocalDate.parse(value);
+            if (date.getYear() > 0 && !date.isAfter(LocalDate.now())) return date;
+        } catch (DateTimeParseException ignored) {
+            // Use the same validation response for malformed dates.
+        }
+        throw new AuthValidationException(AuthValidationException.Reason.BIRTH_DATE);
     }
     @Transactional
     public void changePassword(Long id, PasswordRequest request) {
@@ -174,7 +202,10 @@ public class AuthService {
     }
 
     private static ProfileResponse profileResponse(User user) {
-        return new ProfileResponse(user.getId(), user.getDisplayName(), user.getEmail(), user.getDescription());
+        LocalDate birthDate = user.getBirthDate();
+        Integer age = birthDate == null ? null : Period.between(birthDate, LocalDate.now()).getYears();
+        return new ProfileResponse(user.getId(), user.publicName(), user.getEmail(), user.getDescription(),
+                user.getUsername(), user.getPersonName(), birthDate, age);
     }
 
     private static boolean blank(String value) {
@@ -200,19 +231,25 @@ public class AuthService {
     }
 
     private static AuthUserResponse response(User user) {
-        return new AuthUserResponse(user.getId(), user.getDisplayName(), user.getEmail());
+        return new AuthUserResponse(user.getId(), user.publicName(), user.getEmail());
     }
 
     private static boolean isDuplicateEmail(Throwable exception) {
+        return violatesUniqueConstraint(exception, "users_email_unique");
+    }
+
+    private static boolean violatesUniqueConstraint(Throwable exception, String constraint) {
         for (Throwable cause = exception; cause != null; cause = cause.getCause()) {
             if (cause instanceof ConstraintViolationException violation
                     && "23505".equals(violation.getSQLState())
-                    && "users_email_unique".equals(violation.getConstraintName())) {
+                    && violation.getConstraintName() != null
+                    && (constraint.equals(violation.getConstraintName())
+                    || violation.getConstraintName().toLowerCase(Locale.ROOT).startsWith("public." + constraint + "_index_"))) {
                 return true;
             }
             if (cause instanceof PSQLException postgres && "23505".equals(postgres.getSQLState())
                     && postgres.getServerErrorMessage() != null
-                    && "users_email_unique".equals(postgres.getServerErrorMessage().getConstraint())) {
+                    && constraint.equals(postgres.getServerErrorMessage().getConstraint())) {
                 return true;
             }
         }

@@ -11,7 +11,7 @@ public class UserMapper {
     public UserResponse toResponse(User user) {
         return new UserResponse(
                 user.getId(),
-                user.getDisplayName(),
+                user.publicName(),
                 user.getAvatarPath(),
                 user.getDescription(),
                 user.getCreatedAt()

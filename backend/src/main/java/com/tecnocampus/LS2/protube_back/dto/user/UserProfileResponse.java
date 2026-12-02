@@ -4,7 +4,8 @@ public record UserProfileResponse(
         Long id,
         String displayName,
         String description,
-        String avatarURL
+        String avatarURL,
+        String username
 
 ) {
 }

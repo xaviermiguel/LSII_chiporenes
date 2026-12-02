@@ -8,7 +8,7 @@ const submit = jest.mocked(authenticate);
 const user = { id: 1, displayName: 'Anna', email: 'anna@example.com' };
 
 function fill(register = true) {
-  if (register) fireEvent.change(screen.getByLabelText('Nombre de usuario *'), { target: { value: 'Anna' } });
+  if (register) fireEvent.change(screen.getByLabelText('Nombre visible *'), { target: { value: 'Anna' } });
   fireEvent.change(screen.getByLabelText('Email *'), { target: { value: 'anna@example.com' } });
   fireEvent.change(screen.getByLabelText('Contraseña *'), { target: { value: 'Password1!' } });
   if (register) fireEvent.change(screen.getByLabelText('Confirmar contraseña *'), { target: { value: 'Password1!' } });
@@ -20,16 +20,16 @@ test.each(['login', 'register'] as const)('%s marks required fields and focuses 
   render(<AuthForm mode={mode} onSuccess={jest.fn()} />);
   fireEvent.click(screen.getByRole('button'));
   expect(screen.getAllByText('Este campo es obligatorio.')).toHaveLength(mode === 'register' ? 4 : 2);
-  expect(screen.getByLabelText(mode === 'register' ? 'Nombre de usuario *' : 'Email *')).toHaveFocus();
+  expect(screen.getByLabelText(mode === 'register' ? 'Nombre visible *' : 'Email *')).toHaveFocus();
   expect(submit).not.toHaveBeenCalled();
-  const first = screen.getByLabelText(mode === 'register' ? 'Nombre de usuario *' : 'Email *');
+  const first = screen.getByLabelText(mode === 'register' ? 'Nombre visible *' : 'Email *');
   fireEvent.change(first, { target: { value: mode === 'register' ? 'Anna' : 'anna@example.com' } });
   expect(first).toHaveAttribute('aria-invalid', 'false');
 });
 
 test.each([
   ['Email *', 'invalid..email@example.com', 'Introduce un email válido'],
-  ['Nombre de usuario *', 'n'.repeat(31), 'El nombre debe tener'],
+  ['Nombre visible *', 'n'.repeat(31), 'El nombre debe tener'],
   ['Contraseña *', 'short', 'Usa entre 8 y 72'],
   ['Contraseña *', 'contraseña1', 'Usa entre 8 y 72'],
   ['Contraseña *', ' Password1!', 'Usa entre 8 y 72'],

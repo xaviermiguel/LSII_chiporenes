@@ -6,9 +6,11 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Entity
-@Table(name = "users", schema = "public")
+@Table(name = "users", schema = "public",
+        uniqueConstraints = @UniqueConstraint(name = "users_username_unique", columnNames = "username"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -28,6 +30,19 @@ public class User {
 
     @Column(name = "display_name", nullable = false, length = 100)
     private String displayName;
+
+    @Column(length = 30)
+    private String username;
+
+    @Column(name = "person_name", length = 100)
+    private String personName;
+
+    @Column(name = "birth_date")
+    private LocalDate birthDate;
+
+    public String publicName() {
+        return username == null ? displayName : username;
+    }
 
     @Column(name = "avatar_path", columnDefinition = "text")
     private String avatarPath;

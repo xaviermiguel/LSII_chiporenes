@@ -21,6 +21,10 @@ const messages: Record<string, string> = {
   INVALID_REQUEST: 'Revisa los campos obligatorios y su formato.',
   INVALID_CSRF_TOKEN: 'La sesión de seguridad ha caducado. Vuelve a enviar el formulario.',
   INVALID_DESCRIPTION: 'La descripción admite hasta 2000 caracteres.',
+  INVALID_USERNAME: 'Usa de 3 a 30 letras ASCII, números o guiones bajos.',
+  USERNAME_ALREADY_REGISTERED: 'Ese nombre de usuario ya está en uso.',
+  INVALID_PERSON_NAME: 'El nombre admite hasta 100 caracteres.',
+  INVALID_BIRTH_DATE: 'Introduce una fecha de nacimiento válida que no sea futura.',
   CURRENT_PASSWORD_INVALID: 'La contraseña actual no es correcta.',
   ACCESS_DENIED: 'No tienes permiso para realizar esta operación.',
 };

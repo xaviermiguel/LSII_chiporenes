@@ -59,28 +59,37 @@ for (const width of [320, 1440]) {
   test(`edit profile, persist, change password and login again at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 1000 });
     const email = `profile-${width}-${Date.now()}@example.com`;
-    const updatedEmail = `updated-${width}-${Date.now()}@example.com`;
     await page.goto('/#profile');
     await expect(page.getByRole('heading', { name: 'Inicia sesión' })).toBeVisible();
     await page.getByRole('link', { name: 'Registrarse', exact: true }).first().click();
-    await page.getByLabel('Nombre de usuario *').fill('Profile');
+    await page.getByLabel('Nombre visible *').fill('Profile');
     await page.getByLabel('Email *').fill(email);
     await page.getByLabel('Contraseña *', { exact: true }).fill('Password1!');
     await page.getByLabel('Confirmar contraseña *').fill('Password1!');
     await page.getByRole('button', { name: 'Crear cuenta' }).click();
     await expect(page.getByRole('link', { name: 'Mi cuenta' })).toBeVisible();
     await page.getByRole('link', { name: 'Mi cuenta' }).click();
-    await page.getByLabel('Nombre de usuario *').fill('Mi perfil');
-    await page.getByLabel('Email *').fill(updatedEmail);
+    const username = `perfil_${width}_${Date.now()}`;
+    await page.getByLabel('Nombre de usuario *').fill(username);
+    await page.getByLabel('Nombre de persona (opcional)').fill('Nombre privado');
+    await page.getByLabel('Fecha de nacimiento (opcional)').fill('2000-01-01');
     await page.getByLabel('Descripción', { exact: true }).fill('Mi descripción pública.');
     await page.getByRole('button', { name: 'Guardar perfil' }).click();
     await expect(page.getByRole('status')).toHaveText('Perfil actualizado.');
     await page.reload();
-    await expect(page.getByLabel('Nombre de usuario *')).toHaveValue('Mi perfil');
-    await expect(page.getByLabel('Email *')).toHaveValue(updatedEmail);
+    await expect(page.getByLabel('Nombre de usuario *')).toHaveValue(username);
+    await expect(page.getByLabel('Nombre de persona (opcional)')).toHaveValue('Nombre privado');
+    await expect(page.getByLabel('Fecha de nacimiento (opcional)')).toHaveValue('2000-01-01');
+    await expect(page.getByText(/^Edad: \d+ años$/)).toBeVisible();
+    await expect(page.getByText(`Correo electrónico: ${email}`)).toBeVisible();
+    await expect(page.getByLabel('Email *')).toHaveCount(0);
     await expect(page.getByLabel('Descripción', { exact: true })).toHaveValue('Mi descripción pública.');
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
-    await page.screenshot({ path: testInfo.outputPath(`account-${width}.png`), fullPage: true });
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expect(page.getByLabel('Nombre de usuario *')).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+      await page.screenshot({ path: testInfo.outputPath(`account-${width}-${colorScheme}.png`), fullPage: true });
+    }
     const settings = page.getByRole('link', { name: 'Cambiar contraseña' });
     await expect(page.getByLabel('Contraseña actual *')).toHaveCount(0);
     await settings.press('Enter');
@@ -124,7 +133,7 @@ for (const width of [320, 1440]) {
     await expect(page.getByRole('heading', { name: 'Inicia sesión' })).toBeVisible();
     await expect(page.getByRole('status')).toHaveText('Contraseña actualizada. Inicia sesión con tu nueva contraseña.');
     await expect(page.getByRole('link', { name: 'Mi cuenta' })).toHaveCount(0);
-    await page.getByLabel('Email *').fill(updatedEmail);
+    await page.getByLabel('Email *').fill(email);
     await page.getByLabel('Contraseña *', { exact: true }).fill('New-password1!');
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page.getByRole('link', { name: 'Mi cuenta' })).toBeVisible();

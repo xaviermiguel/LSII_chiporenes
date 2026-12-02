@@ -41,13 +41,16 @@ class UserOwnershipMigrationPostgresTest {
 
                     var flyway = Flyway.configure().dataSource(url, user, password)
                             .defaultSchema("public").cleanDisabled(true).load();
-                    assertEquals(1, flyway.migrate().migrationsExecuted);
+                    assertEquals(2, flyway.migrate().migrationsExecuted);
                     flyway.validate();
 
                     assertEquals(originalVideos, snapshot(connection,
                             "select id, (to_jsonb(v) - 'owner_id')::text from public.videos v"));
                     assertEquals(originalUsers, snapshot(connection,
-                            "select id, (to_jsonb(u) - 'enabled')::text from public.users u where email <> 'demo@protube.invalid'"));
+                            """
+                            select id, (to_jsonb(u) - array['enabled','username','person_name','birth_date'])::text
+                            from public.users u where email <> 'demo@protube.invalid'
+                            """));
                     assertEquals(originalComments, snapshot(connection,
                             "select id, to_jsonb(c)::text from public.comments c"));
                     assertEquals(existingOwner, number(connection,
@@ -67,6 +70,10 @@ class UserOwnershipMigrationPostgresTest {
                             """));
                     assertEquals(0, flyway.migrate().migrationsExecuted);
                     assertEquals(2, number(connection, "select count(*) from public.users"));
+                    assertEquals(2, number(connection, """
+                            select count(*) from public.users
+                            where username is null and person_name is null and birth_date is null
+                            """));
                 }
             } finally {
                 try (var statement = admin.createStatement()) {
