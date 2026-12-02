@@ -53,7 +53,7 @@ base de datos existente sigue apuntando a sus medios, incluidas las publicacione
 | `PROTUBE_SECURE_COOKIES` | `false` | Configurar en `true` cuando los usuarios accedan por HTTPS |
 | `ENV_PROTUBE_DB` | `protube_db` | Base inicial |
 | `ENV_PROTUBE_DB_USER` | `protube_user` | Rol inicial |
-| `ENV_PROTUBE_DB_PASS` | Generada | Contraseña inicial opcional |
+| `ENV_PROTUBE_DB_PASS` | Generada | Contraseña opcional para un volumen de credenciales nuevo |
 
 El puerto predeterminado de Compose es 8080. Los ejemplos de esta guía lo
 cambian a 8081 mediante `PROTUBE_HTTP_PORT`. Puedes consultar el puerto publicado
@@ -72,13 +72,14 @@ si está activada. Un catálogo vacío también es válido.
 
 ```sh
 docker compose ps -a
-docker compose logs --tail 100 app db init-secrets
+docker compose logs --tail 100 app db
 docker compose down
 docker compose up -d --wait --wait-timeout 300
 ```
 
 `down` conserva `postgres_data`, `db_credentials` y `media_data`. Mantén el
 mismo nombre de proyecto y la misma configuración al recrear contenedores.
+El servicio `db` reutiliza la contraseña guardada en `db_credentials`, también en instalaciones anteriores.
 La contraseña y el usuario iniciales pertenecen a la base ya creada. Para adoptar
 tablas anteriores a Flyway, sigue el procedimiento del backend en [VIDEO_IMPORT.md](VIDEO_IMPORT.md).
 

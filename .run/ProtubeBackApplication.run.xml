@@ -1,6 +1,12 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="ProtubeBackApplication" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" nameIsGenerated="true">
     <option name="ACTIVE_PROFILES" value="prod" />
+    <envs>
+      <env name="PROTUBE_HTTP_PORT" value="8080" />
+      <env name="PROTUBE_NO_COMMENTS_ID" value="0" />
+      <env name="PROTUBE_PUBLIC_URL" value="http://localhost:8080" />
+      <env name="PROTUBE_VIDEO_DIR" value="$PROJECT_DIR$/../../../../../../Protube/catalogo-compartido-30" />
+    </envs>
     <module name="protube-back" />
     <option name="PROGRAM_PARAMETERS" value="--spring.jpa.hibernate.ddl-auto=validate --spring.config.additional-location=file:./.run/protube-local.properties" />
     <option name="SPRING_BOOT_MAIN_CLASS" value="com.tecnocampus.LS2.protube_back.ProtubeBackApplication" />

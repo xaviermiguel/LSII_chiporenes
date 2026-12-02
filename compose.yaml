@@ -1,27 +1,18 @@
 services:
-  init-secrets:
-    image: postgres:16
-    entrypoint: ["/bin/sh", "/init-secrets.sh"]
-    environment:
-      BOOTSTRAP_DB_PASSWORD: ${ENV_PROTUBE_DB_PASS:-}
-    volumes:
-      - db_credentials:/run/protube-secrets
-      - ./deploy/init-secrets.sh:/init-secrets.sh:ro
-    restart: "no"
-
   db:
     image: postgres:16
     restart: unless-stopped
-    depends_on:
-      init-secrets:
-        condition: service_completed_successfully
+    entrypoint: ["/bin/sh", "/start-postgres.sh"]
+    command: ["postgres"]
     environment:
+      BOOTSTRAP_DB_PASSWORD: ${ENV_PROTUBE_DB_PASS:-}
       POSTGRES_USER: ${ENV_PROTUBE_DB_USER:-protube_user}
       POSTGRES_PASSWORD_FILE: /run/protube-secrets/db_password
       POSTGRES_DB: ${ENV_PROTUBE_DB:-protube_db}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - db_credentials:/run/protube-secrets:ro
+      - db_credentials:/run/protube-secrets
+      - ./deploy/start-postgres.sh:/start-postgres.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
