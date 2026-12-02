@@ -28,8 +28,7 @@ no crea categorías ni añade datos al despliegue. Puede devolver `[]`.
 {
   "title": "Título actualizado",
   "description": "Descripción actualizada",
-  "tags": ["música", "directo"],
-  "categoryId": 3
+  "tags": ["música", "directo"]
 }
 ```
 
@@ -66,16 +65,22 @@ Errores con formato `{code, message}`:
 ## Interfaz y conservación del borrador
 
 El editor reutiliza clases de formulario, botones, mensajes y tokens compartidos.
-Las etiquetas se editan una por línea para conservar etiquetas que contienen
-comas. La categoría utiliza un select nativo con «Sin categoría» y las opciones
-reales de la API. No hay nuevos paquetes ni sistema de autenticación.
+La tarea 54 actualiza US-07 y sustituye el selector de categoría por el campo de
+tags de publicación. La interfaz precarga los tags, separados por comas. Usa
+comillas para un tag como «"rock, pop"» y duplica las comillas internas para
+representarlas. Conserva la escritura y el orden. «Java» y «java» son distintos.
+Se recortan espacios exteriores y se descartan entradas vacías y duplicados
+exactos. Si se vacía el campo, se envía `[]` y se eliminan todos los tags.
+Si el campo queda intacto, el editor omite `tags`. El editor también omite
+`categoryId` en el PATCH parcial. La API conserva la categoría almacenada
+y el detalle sigue mostrándola.
 
 La carga y el guardado se anuncian mediante `role=status`; errores mediante
 `role=alert` con foco. Labels, errores asociados, controles nativos, foco visible
 y anchura fluida siguen el estándar existente. Durante el guardado se deshabilitan
 los controles y un bloqueo síncrono impide peticiones duplicadas.
 
-Los fallos de validación, conexión y backend conservan los cuatro campos y
+Los fallos de validación, conexión y backend conservan los campos del formulario y
 permiten reintentar. Un 403 de permisos o un 404 bloquea nuevos guardados y
 conserva el borrador visible. CSRF inválido permite reintentar si la sesión sigue
 válida, sin repetir automáticamente la escritura. Un 401 usa el flujo de login
@@ -83,7 +88,7 @@ existente. El borrador permanece en memoria de App, separado por usuario y víde
 y puede recuperarse al volver a la ruta con la misma cuenta. Una recarga completa
 lo descarta; no se persiste en almacenamiento del navegador.
 
-La confirmación muestra los cuatro valores devueltos realmente por PATCH.
+La confirmación muestra los valores devueltos por PATCH, incluida la categoría conservada.
 «Ver vídeo actualizado» abre el detalle y consulta de nuevo la API. Cancelar
 descarta el borrador y vuelve al detalle sin PATCH ni diálogos adicionales.
 
@@ -103,3 +108,6 @@ Desde frontend: `npm run build`, `npm run lint`, `npm run test:ci`,
 `npm run test:e2e`. Desde backend, con Java 21: `mvn clean verify`.
 PostgreSQL opcional: seguir `VIDEO_MANAGEMENT_TESTS.md` usando una base exclusiva
 de pruebas. CI remoto y revisión del equipo se comprueban en el Pull Request.
+
+Referencias de trazabilidad de la tarea 54: [prompt de edición](../prompts/09-video-editing-frontend.md)
+y [prompt de publicación](../prompts/08-video-publication-frontend.md).

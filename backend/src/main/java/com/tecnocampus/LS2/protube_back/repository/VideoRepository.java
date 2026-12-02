@@ -15,12 +15,12 @@ import java.util.Optional;
 public interface VideoRepository extends JpaRepository<Video, Long> {
     @Query("""
         select v from Video v
-        where lower(v.title) like :pattern escape '!'
-           or lower(v.description) like :pattern escape '!'
-        order by case when lower(v.title) like :pattern escape '!' then 0 else 1 end,
+        where locate(:phrase, lower(v.title)) > 0
+           or function('video_tags_contain', v.sourceMetadata, :phrase) = true
+        order by case when locate(:phrase, lower(v.title)) > 0 then 0 else 1 end,
                  v.id asc
         """)
-    Slice<Video> search(@Param("pattern") String pattern, Pageable pageable);
+    Slice<Video> search(@Param("phrase") String phrase, Pageable pageable);
 
     List<Video> findAllByOrderByIdAsc();
     Slice<Video> findAllByOrderByIdAsc(Pageable pageable);

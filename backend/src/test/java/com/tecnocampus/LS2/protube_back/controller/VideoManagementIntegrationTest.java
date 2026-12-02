@@ -134,6 +134,21 @@ class VideoManagementIntegrationTest {
     }
 
     @Test
+    void aSingleMultipartTagCanContainAComma() throws Exception {
+        var owner = registered();
+        var csrf = csrf(owner);
+        var result = mvc.perform(multipart("/api/videos").file(videoFile()).file(thumbnailFile())
+                        .param("title", "Tagged").param("description", "Description")
+                        .param("tags", "rock, pop").session(owner.session)
+                        .header(csrf.path("headerName").asText(), csrf.path("token").asText()))
+                .andExpect(status().isCreated()).andReturn();
+        long id = mapper.readTree(result.getResponse().getContentAsString()).path("id").asLong();
+        mvc.perform(get("/api/videos/" + id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.tags.length()").value(1))
+                .andExpect(jsonPath("$.tags[0]").value("rock, pop"));
+    }
+
+    @Test
     void invalidUploadDoesNotPublishOrWriteFiles() throws Exception {
         var owner = registered();
         long count = videos.count();
@@ -208,7 +223,7 @@ class VideoManagementIntegrationTest {
         assertEquals("Protected", videos.findById(id).orElseThrow().getTitle());
         var anonymous = new Client();
         mutate(anonymous, delete("/api/videos/" + id)).andExpect(status().isUnauthorized());
-        mutate(anonymous, patch("/api/videos/" + id).content("{\"title\":\"Anonymous\"}"))
+        mutate(anonymous, patch("/api/videos/" + id).content("{\"tags\":[\"forbidden\"]}"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -243,7 +258,14 @@ class VideoManagementIntegrationTest {
         mvc.perform(get("/api/videos/" + id)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Partial"))
                 .andExpect(jsonPath("$.tags[1]").value("a,b"));
-        mutate(owner, patch("/api/videos/" + id).content("{\"tags\":[],\"categoryId\":null}"))
+        mvc.perform(get("/api/videos/search").param("q", "a,b"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.id == " + id + ")]").exists());
+        mutate(owner, patch("/api/videos/" + id).content("{\"tags\":[]}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.tags").isEmpty())
+                .andExpect(jsonPath("$.category.id").value(categoryId));
+        mvc.perform(get("/api/videos/search").param("q", "a,b"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[?(@.id == " + id + ")]").isEmpty());
+        mutate(owner, patch("/api/videos/" + id).content("{\"categoryId\":null}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.tags").isEmpty())
                 .andExpect(jsonPath("$.category").isEmpty());
     }

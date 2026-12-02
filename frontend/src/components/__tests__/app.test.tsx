@@ -267,7 +267,7 @@ describe('Public video search', () => {
   afterEach(() => window.history.replaceState(null, '', '/'));
 
   function search(query: string) {
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Título o descripción' }), { target: { value: query } });
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Título o tags' }), { target: { value: query } });
     fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
   }
 

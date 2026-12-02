@@ -48,20 +48,23 @@ class VideoSearchIntegrationTest {
         users.saveAndFlush(owner);
     }
 
-    private Video video(String title, String description) {
+    private Video video(String title, String description, String... tags) {
         var video = new Video();
         video.setOwner(owner);
         video.setTitle(title);
         video.setDescription(description);
         video.setVideoPath(UUID.randomUUID() + ".mp4");
         video.setThumbnailPath("cover #1.webp");
+        if (tags.length > 0) video.setSourceMetadata(java.util.Map.of("tags", java.util.List.of(tags)));
         return videos.saveAndFlush(video);
     }
 
     @Test
-    void ranksTitlesBeforeDescriptionsAndPaginatesStablyWithoutDuplicates() throws Exception {
-        var description = video("Other", "A blue sky today");
-        var first = video("BLUE SKY", "blue sky");
+    void ranksTitlesBeforeTagsAndPaginatesStablyWithoutDuplicates() throws Exception {
+        video("Only description", "A blue sky today");
+        var tagged = video("Other", "Unrelated", "A Blue Sky today", "Blue Sky photos");
+        video("Separate tags", "Unrelated", "Blue", "Sky");
+        var first = video("BLUE SKY", "Unrelated", "blue sky");
         var second = video("A blue sky today", "Other");
         video("Blue wide sky", "Unrelated");
         mvc.perform(get("/api/videos/search").param("q", "  blue SKY  ").param("size", "2"))
@@ -77,7 +80,7 @@ class VideoSearchIntegrationTest {
         mvc.perform(get("/api/videos/search").param("q", "blue sky").param("size", "2").param("page", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].id").value(description.getId().intValue()))
+                .andExpect(jsonPath("$.items[0].id").value(tagged.getId().intValue()))
                 .andExpect(jsonPath("$.page").value(1))
                 .andExpect(jsonPath("$.hasNext").value(false));
         mvc.perform(get("/api/videos/search").param("q", "blue sky").param("page", "10"))
@@ -105,9 +108,9 @@ class VideoSearchIntegrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"%", "_", "!", "' OR 1=1 --", "\\", "Café"})
+    @ValueSource(strings = {"%", "_", "!", "' OR 1=1 --", "\\", "rock, pop", "Café"})
     void searchesSpecialCharactersLiterally(String query) throws Exception {
-        var match = video("Literal " + query, "Other");
+        var match = video("Literally tagged", "Other", "prefix " + query + " suffix");
         video("Unrelated", "Other");
         mvc.perform(get("/api/videos/search").param("q", query))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))

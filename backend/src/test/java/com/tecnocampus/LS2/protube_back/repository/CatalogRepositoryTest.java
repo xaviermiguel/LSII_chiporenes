@@ -124,38 +124,42 @@ class CatalogRepositoryTest {
         description.setTitle("Other");
         description.setDescription("A blue sky today");
         videos.saveAndFlush(description);
+        var tagged = video("search-tagged.mp4", defaultOwner);
+        tagged.setSourceMetadata(Map.of("tags", java.util.List.of("Blue sky", "A BLUE SKY", 42)));
+        videos.saveAndFlush(tagged);
         var first = video("search-first.mp4", defaultOwner);
         first.setTitle("BLUE SKY");
-        first.setDescription("blue sky");
+        first.setSourceMetadata(Map.of("tags", java.util.List.of("Blue SKY")));
         videos.saveAndFlush(first);
         var second = video("search-second.mp4", defaultOwner);
         second.setTitle("A blue sky today");
+        second.setSourceMetadata(Map.of("tags", "blue sky"));
         videos.saveAndFlush(second);
         entityManager.clear();
 
-        var page = videos.search("%blue sky%", org.springframework.data.domain.PageRequest.of(0, 2));
+        var page = videos.search("blue sky", org.springframework.data.domain.PageRequest.of(0, 2));
         assertEquals(java.util.List.of(first.getId(), second.getId()),
                 page.stream().map(Video::getId).toList());
         assertTrue(page.hasNext());
-        var next = videos.search("%blue sky%", org.springframework.data.domain.PageRequest.of(1, 2));
-        assertEquals(java.util.List.of(description.getId()), next.stream().map(Video::getId).toList());
+        var next = videos.search("blue sky", org.springframework.data.domain.PageRequest.of(1, 2));
+        assertEquals(java.util.List.of(tagged.getId()), next.stream().map(Video::getId).toList());
         assertFalse(next.hasNext());
-        assertTrue(videos.search("%absent%", org.springframework.data.domain.PageRequest.of(0, 2)).isEmpty());
+        assertTrue(videos.search("absent", org.springframework.data.domain.PageRequest.of(0, 2)).isEmpty());
     }
 
     @Test
-    void searchPreservesAccentsAndEscapesSqlWildcards() {
+    void searchPreservesAccentsAndTreatsPunctuationLiterally() {
         var literal = video("search-literal.mp4", defaultOwner);
-        literal.setTitle("Café 100%_! ' OR 1=1 --");
+        literal.setSourceMetadata(Map.of("tags", java.util.List.of("Café 100%_! ' OR 1=1 --")));
         videos.saveAndFlush(literal);
         videos.saveAndFlush(video("search-unrelated.mp4", defaultOwner));
         entityManager.clear();
         var request = org.springframework.data.domain.PageRequest.of(0, 12);
-        for (String pattern : java.util.List.of("%café%", "%100!%!_!!%", "%' or 1=1 --%")) {
+        for (String pattern : java.util.List.of("café", "100%_!", "' or 1=1 --")) {
             assertEquals(java.util.List.of(literal.getId()),
                     videos.search(pattern, request).stream().map(Video::getId).toList());
         }
-        assertTrue(videos.search("%cafe%", request).isEmpty());
+        assertTrue(videos.search("cafe", request).isEmpty());
     }
 
     @Test

@@ -102,10 +102,10 @@ The MVP consists of creating a basic web application with the following features
 * Analytics for authenticated users
 * Play a video and show information about the video (title, description, comments, etc.)
 * Presentations of the progress on sprint reviews/demo
-* Search engine to search videos by title, description, etc.
+* Video search by title and tags
 * Comments (replies, likes, etc.)
 * User profile (avatar, description, etc.)
-* Video metadata editor (tags, description, category, etc.)
+* Video metadata editor (title, description and tags)
 * E2E tests (Cypress, Selenium, etc.)*
 * Use of containerization (docker-compose) to deliver the application.* 
 * Validation of the changes via a CI pipeline (Github Actions)

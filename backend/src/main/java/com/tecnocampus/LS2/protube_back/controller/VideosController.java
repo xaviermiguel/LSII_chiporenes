@@ -5,6 +5,7 @@ import com.tecnocampus.LS2.protube_back.services.VideoService;
 import com.tecnocampus.LS2.protube_back.services.VideoUploadService;
 import com.tecnocampus.LS2.protube_back.services.exceptions.*;
 import com.tecnocampus.LS2.protube_back.dto.ApiError;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,7 @@ import com.tecnocampus.LS2.protube_back.services.CommentService;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.net.URI;
+import java.util.Arrays;
 
 @RestController
 @RequestMapping("/api/videos")
@@ -80,13 +82,16 @@ public class VideosController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<VideoUploadResponse> uploadVideo(
             @AuthenticationPrincipal Long ownerId,
-            @ModelAttribute VideoUploadRequest request
+            @ModelAttribute VideoUploadRequest request,
+            HttpServletRequest multipart
     ) {
+        // Preserve one tag per multipart field, including tags containing commas.
+        String[] tags = multipart.getParameterValues("tags");
         var response = videoUploadService.uploadVideo(
                 ownerId,
                 request.title(),
                 request.description(),
-                request.tags(),
+                tags == null ? null : Arrays.asList(tags),
                 request.video(),
                 request.thumbnail()
         );
