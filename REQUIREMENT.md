@@ -116,12 +116,14 @@ that** I can watch and understand the content.
 
 ### US-07: Edit video metadata
 
-**As an** authenticated user, **I want** to edit the metadata of my videos (tags, description, category, etc.),
+Task 54 removes category editing from the form and shares the comma-separated tags field with publication. Existing category data stays assigned to the video.
+
+**As an** authenticated user, **I want** to edit the title, description and tags of my videos,
 **so that** I can keep my content accurate and discoverable.
 
 **Acceptance criteria**
 
-* Given a video owned by the authenticated user, when they edit tags, description or category and save, then the
+* Given a video owned by the authenticated user, when they edit tags, title or description and save, then the
   changes are persisted and visible on the video detail page.
 * Given a video not owned by the authenticated user, when they attempt to edit it, then the action is denied.
 
@@ -133,12 +135,14 @@ that** I can watch and understand the content.
 
 ### US-08: Search videos
 
-**As a** user, **I want** to search videos by title, description, etc., **so that** I can quickly find content
+Task 53 replaces description matching with tag matching.
+
+**As a** user, **I want** to search videos by title or tags, **so that** I can quickly find content
 I'm interested in.
 
 **Acceptance criteria**
 
-* Given a search query matching one or more videos' title or description, when the user searches, then matching
+* Given a search query matching one or more videos' title or tags, when the user searches, then matching
   videos are returned, ranked by relevance.
 * Given a search query with no matches, when the user searches, then an empty-state message is shown (no error).
 * Given an empty search query, when the user searches, then either all videos are shown or the action is a no-op

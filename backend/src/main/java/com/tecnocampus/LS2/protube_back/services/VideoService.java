@@ -56,9 +56,7 @@ public class VideoService {
         if (phrase.isEmpty()) {
             return new VideoPage(List.of(), page, size, false);
         }
-        String pattern = "%" + phrase.replace("!", "!!").replace("%", "!%")
-                .replace("_", "!_") + "%";
-        var videos = videoRepository.search(pattern, PageRequest.of(page, size));
+        var videos = videoRepository.search(phrase, PageRequest.of(page, size));
         var items = videos.map(video -> new VideoSummary(video.getId(), video.getTitle(),
                 displayedAuthor(video), video.getDurationSeconds(),
                 mediaUrl(video.getThumbnailPath()))).getContent();

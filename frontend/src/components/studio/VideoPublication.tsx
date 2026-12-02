@@ -4,7 +4,10 @@ import { useSession } from '../../SessionContext.tsx';
 import { createThumbnail, MAX_UPLOAD_BYTES, publicationError, VIDEO_ACCEPT } from '../../videoPublication.ts';
 import type { Publication, PublicationDraft } from '../../videoPublication.ts';
 
-type Field = 'video' | 'title' | 'description';
+import { invalidTags, parseTags } from '../../videoTags.ts';
+import { TagsField } from './TagsField.tsx';
+
+type Field = 'video' | 'title' | 'description' | 'tags';
 type Props = {
   draft: PublicationDraft;
   onDraft: (value: PublicationDraft) => void;
@@ -42,11 +45,13 @@ export function VideoPublication({ draft, onDraft, onOpen }: Props) {
     if (!draft.title.trim()) invalid.title = 'Introduce un título.';
     else if (draft.title.length > 255) invalid.title = 'El título admite hasta 255 caracteres.';
     if (!draft.description.trim()) invalid.description = 'Introduce una descripción.';
+    const tags = parseTags(draft.tags || '');
+    if (!tags) invalid.tags = invalidTags;
     setErrors(invalid);
     setMessage('');
-    const first = (['video', 'title', 'description'] as Field[]).find((field) => invalid[field]);
-    if (first) {
-      (form.current?.elements.namedItem(first) as HTMLInputElement).focus();
+    const first = (['video', 'title', 'description', 'tags'] as Field[]).find((field) => invalid[field]);
+    if (first || !tags) {
+      (form.current?.elements.namedItem(first ?? 'tags') as HTMLInputElement).focus();
       return;
     }
     lock.current = true;
@@ -56,14 +61,6 @@ export function VideoPublication({ draft, onDraft, onOpen }: Props) {
       const data = new FormData();
       data.append('title', draft.title);
       data.append('description', draft.description);
-      const tags = [
-        ...new Set(
-          (draft.tags || '')
-            .split(',')
-            .map((tag) => tag.trim())
-            .filter(Boolean)
-        ),
-      ];
       tags.forEach((tag) => data.append('tags', tag));
       data.append('video', file!);
       data.append('thumbnail', thumbnail, 'thumbnail.webp');
@@ -178,20 +175,14 @@ export function VideoPublication({ draft, onDraft, onOpen }: Props) {
               </div>
             );
           })}
-          <div className="form-field">
-            <label htmlFor="tags">Tags (opcional)</label>
-            <input
-              id="tags"
-              name="tags"
-              type="text"
-              value={draft.tags || ''}
-              aria-describedby="tags-help"
-              onChange={(event) => onDraft({ ...draft, tags: event.target.value })}
-            />
-            <p id="tags-help" className="muted-text">
-              Separa los tags con comas, por ejemplo: música, viajes. Los tags vacíos o repetidos se omiten.
-            </p>
-          </div>
+          <TagsField
+            value={draft.tags || ''}
+            error={errors.tags}
+            onChange={(tags) => {
+              onDraft({ ...draft, tags });
+              setErrors((previous) => ({ ...previous, tags: undefined }));
+            }}
+          />
           <button className="button" type="submit">
             {pending ? 'Subiendo vídeo…' : 'Publicar vídeo'}
           </button>

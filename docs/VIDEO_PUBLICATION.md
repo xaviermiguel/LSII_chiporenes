@@ -14,9 +14,14 @@ La URL local del archivo se libera y la preparación tiene un límite de 15 s.
 
 ## Contrato real
 
-Los tags son opcionales y se introducen separados por comas. Se recortan espacios
-exteriores y se omiten valores vacíos y duplicados exactos. Se envían como campos
-multipart repetidos `tags`. El servidor también normaliza los valores y los guarda
+Los tags son opcionales. Publicación y edición comparten el campo separado por
+comas. Las comillas permiten introducir un tag con comas, como «"rock, pop"».
+Para incluir una comilla literal dentro de un tag entrecomillado, escríbela dos
+veces. Se recortan espacios
+exteriores y se omiten valores vacíos y duplicados exactos. Se conserva la
+escritura original, así que «Java» y «java» son tags distintos. Se envían como campos
+multipart repetidos `tags`, con un tag por campo, aunque su texto tenga comas.
+El servidor también normaliza los valores y los guarda
 en `source_metadata.tags`, como los vídeos importados; el detalle existente los
 devuelve y muestra sin cambios de esquema. Omitir `tags` mantiene la compatibilidad
 con clientes anteriores. El borrador conserva los tags tras errores y redirecciones.

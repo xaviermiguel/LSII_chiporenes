@@ -105,7 +105,7 @@ test('browser displays a controlled request failure (mock API)', async ({ page }
 test('anonymous visitor searches the real API by keyboard and opens the player at mobile width', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto('/');
-  const query = page.getByRole('banner').getByRole('searchbox', { name: 'Título o descripción' });
+  const query = page.getByRole('banner').getByRole('searchbox', { name: 'Título o tags' });
   await query.fill('first video');
   const search = page.waitForResponse((response) => response.url().includes('/api/videos/search?') && response.ok());
   await query.press('Enter');
@@ -135,10 +135,11 @@ test('signed-in desktop search works from another screen and the logo restores t
   await page.getByLabel('Confirmar contraseña *').fill('Test-password1!');
   await page.getByRole('button', { name: 'Crear cuenta' }).click();
   await page.getByRole('link', { name: 'Mis vídeos' }).click();
+  await expect(page.getByRole('heading', { name: 'Mis vídeos' })).toBeVisible();
   const query = page.getByRole('banner').getByRole('searchbox');
-  await query.fill('second video');
+  await query.fill('desktop tag');
   await query.press('Enter');
-  await expect(page.getByRole('list', { name: 'Resultados para «second video»' }).getByRole('button')).toHaveText(
+  await expect(page.getByRole('list', { name: 'Resultados para «desktop tag»' }).getByRole('button')).toHaveText(
     /E2E second video/
   );
   await page.getByRole('link', { name: 'ProTube, ir al catálogo' }).press('Enter');

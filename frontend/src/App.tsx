@@ -166,12 +166,12 @@ function AppContent() {
           >
             <div className="form-field">
               <label className="visually-hidden" htmlFor="video-query">
-                Título o descripción
+                Título o tags
               </label>
               <input
                 id="video-query"
                 type="search"
-                placeholder="Título o descripción"
+                placeholder="Título o tags"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
               />

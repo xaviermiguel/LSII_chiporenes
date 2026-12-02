@@ -2,10 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useSession } from '../../SessionContext.tsx';
 import { AuthError } from '../../auth.ts';
-import type { Category, VideoDetail } from '../../types/Video.ts';
+import type { VideoDetail } from '../../types/Video.ts';
 import { blankMetadata, editingError } from '../../videoEditing.ts';
 
-export type EditingDraft = { title: string; description: string; tags: string; categoryId: string };
+import { formatTags, invalidTags, parseTags } from '../../videoTags.ts';
+import { TagsField } from './TagsField.tsx';
+
+export type EditingDraft = { title: string; description: string; tags: string; tagsEdited?: boolean };
 type Props = {
   videoId: string;
   draft?: EditingDraft;
@@ -17,12 +20,11 @@ export function VideoEditing({ videoId, draft, onDraft, onBack }: Props) {
   const { user, request } = useSession();
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false);
-  const [categories, setCategories] = useState<Category[]>([]);
   const [message, setMessage] = useState('');
   const [blocked, setBlocked] = useState(false);
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState<VideoDetail | null>(null);
-  const [errors, setErrors] = useState<Partial<Record<keyof EditingDraft, string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<'title' | 'description' | 'tags', string>>>({});
   const [retry, setRetry] = useState(0);
   const lock = useRef(false);
   const form = useRef<HTMLFormElement>(null);
@@ -48,17 +50,12 @@ export function VideoEditing({ videoId, draft, onDraft, onBack }: Props) {
           setMessage('Solo puedes editar vídeos propios.');
           return;
         }
-        const result = await callbacks.current.request('/videos/categories', { signal: controller.signal });
-        const values: Category[] = await result.json();
-        if (controller.signal.aborted) return;
-        setCategories(values);
         setReady(true);
         if (!callbacks.current.draft)
           callbacks.current.onDraft({
             title: video.title,
             description: video.description,
-            tags: video.tags.join('\n'),
-            categoryId: video.category ? String(video.category.id) : '',
+            tags: formatTags(video.tags),
           });
       } catch (error) {
         if (!controller.signal.aborted) {
@@ -77,8 +74,8 @@ export function VideoEditing({ videoId, draft, onDraft, onBack }: Props) {
     if (message || saved) status.current?.focus();
   }, [message, saved]);
 
-  function change(field: keyof EditingDraft, value: string) {
-    onDraft({ ...draft!, [field]: value });
+  function change(field: keyof typeof errors, value: string) {
+    onDraft({ ...draft!, [field]: value, tagsEdited: field === 'tags' || draft?.tagsEdited });
     setErrors((previous) => ({ ...previous, [field]: undefined }));
   }
 
@@ -89,13 +86,13 @@ export function VideoEditing({ videoId, draft, onDraft, onBack }: Props) {
     if (blankMetadata(draft.title)) invalid.title = 'Introduce un título.';
     else if (draft.title.length > 255) invalid.title = 'El título admite hasta 255 caracteres.';
     if (blankMetadata(draft.description)) invalid.description = 'Introduce una descripción.';
-    if (draft.categoryId && !categories.some((category) => String(category.id) === draft.categoryId))
-      invalid.categoryId = 'Selecciona una categoría disponible.';
+    const tags = draft.tagsEdited ? parseTags(draft.tags) : undefined;
+    if (tags === null) invalid.tags = invalidTags;
     setErrors(invalid);
     setMessage('');
-    const first = (Object.keys(invalid) as (keyof EditingDraft)[])[0];
-    if (first) {
-      (form.current?.elements.namedItem(first) as HTMLElement)?.focus();
+    const first = (Object.keys(invalid) as (keyof typeof errors)[])[0];
+    if (first || tags === null) {
+      (form.current?.elements.namedItem(first ?? 'tags') as HTMLElement)?.focus();
       return;
     }
     lock.current = true;
@@ -107,8 +104,7 @@ export function VideoEditing({ videoId, draft, onDraft, onBack }: Props) {
         body: JSON.stringify({
           title: draft.title,
           description: draft.description,
-          tags: draft.tags.split('\n').filter(Boolean),
-          categoryId: draft.categoryId ? Number(draft.categoryId) : null,
+          tags,
         }),
       });
       setSaved(await response.json());
@@ -161,15 +157,15 @@ export function VideoEditing({ videoId, draft, onDraft, onBack }: Props) {
               <fieldset disabled={pending || blocked}>
                 <legend className="visually-hidden">Metadatos del vídeo</legend>
                 <p>Los campos marcados con * son obligatorios.</p>
-                {(['title', 'description', 'tags', 'categoryId'] as const).map((field) => {
+                {(['title', 'description'] as const).map((field) => {
                   const props = {
                     id: field,
                     name: field,
                     value: draft[field],
-                    required: field === 'title' || field === 'description',
+                    required: true,
                     'aria-invalid': !!errors[field],
-                    'aria-describedby': errors[field] ? `${field}-error` : field === 'tags' ? 'tags-help' : undefined,
-                    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+                    'aria-describedby': errors[field] ? `${field}-error` : undefined,
+                    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
                       change(field, event.target.value),
                   };
                   return (
@@ -179,30 +175,10 @@ export function VideoEditing({ videoId, draft, onDraft, onBack }: Props) {
                           {
                             title: 'Título *',
                             description: 'Descripción *',
-                            tags: 'Etiquetas (opcional)',
-                            categoryId: 'Categoría (opcional)',
                           }[field]
                         }
                       </label>
-                      {field === 'title' ? (
-                        <input {...props} type="text" />
-                      ) : field === 'categoryId' ? (
-                        <select {...props}>
-                          <option value="">Sin categoría</option>
-                          {categories.map((category) => (
-                            <option key={category.id} value={category.id}>
-                              {category.name}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <textarea {...props} rows={field === 'tags' ? 3 : 5} />
-                      )}
-                      {field === 'tags' && (
-                        <p id="tags-help" className="muted-text">
-                          Escribe una etiqueta por línea. Las vacías y repetidas se omiten.
-                        </p>
-                      )}
+                      {field === 'title' ? <input {...props} type="text" /> : <textarea {...props} rows={5} />}
                       {errors[field] && (
                         <p className="field-error" id={`${field}-error`}>
                           {errors[field]}
@@ -211,6 +187,7 @@ export function VideoEditing({ videoId, draft, onDraft, onBack }: Props) {
                     </div>
                   );
                 })}
+                <TagsField value={draft.tags} error={errors.tags} onChange={(value) => change('tags', value)} />
                 <button className="button" type="submit">
                   {pending ? 'Guardando cambios…' : 'Guardar cambios'}
                 </button>

@@ -39,6 +39,12 @@ for (const width of [320, 1440]) {
     const detail = await (await page.request.get(`${api}/videos/${id}`)).json();
     files.push(detail.videoUrl.split('/').at(-1), detail.thumbnailUrl.split('/').at(-1));
     try {
+      const token = await (await page.request.get(api + '/auth/csrf')).json();
+      const seed = await page.request.patch(api + '/videos/' + id, {
+        headers: { [token.headerName]: token.token },
+        data: { categoryId: 1, tags: ['old-editing-tag'] },
+      });
+      expect(seed.status()).toBe(200);
       await page.getByRole('link', { name: 'Mis vídeos' }).click();
       const play = page.getByRole('button', { name: `Ver ${initialTitle}`, exact: true });
       const edit = page.getByRole('link', { name: `Editar ${initialTitle}`, exact: true });
@@ -62,7 +68,7 @@ for (const width of [320, 1440]) {
       await expect(page.locator('video')).toHaveCount(0);
       await expect(page.getByLabel('Título *')).toHaveValue(initialTitle);
       await expect(page.getByLabel('Descripción *')).toHaveValue('Initial description');
-      await expect(page.getByLabel('Categoría (opcional)')).toHaveValue('');
+      await expect(page.getByLabel('Tags (opcional)')).toHaveValue('old-editing-tag');
       await page.getByLabel('Título *').fill('');
       await page.getByRole('button', { name: 'Guardar cambios' }).click();
       await expect(page.getByLabel('Título *')).toBeFocused();
@@ -72,11 +78,8 @@ for (const width of [320, 1440]) {
       await expect(page.getByLabel('Descripción *')).toBeFocused();
       await page.getByLabel('Descripción *').fill('Updated description');
       await page.keyboard.press('Tab');
-      await expect(page.getByLabel('Etiquetas (opcional)')).toBeFocused();
-      await page.keyboard.type('viaje\na,b\nviaje');
-      await page.keyboard.press('Tab');
-      await expect(page.getByLabel('Categoría (opcional)')).toBeFocused();
-      await page.keyboard.press('m');
+      await expect(page.getByLabel('Tags (opcional)')).toBeFocused();
+      await page.getByLabel('Tags (opcional)').fill('viaje, "a,b", viaje');
       await page.keyboard.press('Tab');
       await expect(page.getByRole('button', { name: 'Guardar cambios' })).toBeFocused();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
@@ -102,7 +105,7 @@ for (const width of [320, 1440]) {
       await expect(page.getByText('Music', { exact: true })).toBeVisible();
       await expect(page.getByRole('link', { name: 'Editar vídeo' })).toBeVisible();
       await page.getByRole('link', { name: 'Editar vídeo' }).click();
-      await expect(page.getByLabel('Etiquetas (opcional)')).toHaveValue('viaje\na,b');
+      await expect(page.getByLabel('Tags (opcional)')).toHaveValue('viaje, "a,b"');
       await page.getByLabel('Título *').fill('Discard this');
       let writes = 0;
       page.on('request', (r) => {
