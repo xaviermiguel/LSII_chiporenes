@@ -73,7 +73,7 @@ PROTUBE_NO_COMMENTS_ID=0
 ```
 
 Adaptar la ruta al ordenador de cada integrante.
-`init-secrets` genera y conserva automáticamente la contraseña.
+El servicio `db` genera y conserva automáticamente la contraseña.
 Comprobar con `git check-ignore .env` que el archivo está ignorado.
 No versionar credenciales reales.
 
@@ -86,7 +86,7 @@ docker compose -f compose.yaml -f compose.catalog.yaml -p protube30 up --build -
 docker compose -f compose.yaml -f compose.catalog.yaml -p protube30 ps -a
 ```
 
-`db` y `app` deben terminar saludables; `init-secrets` termina con código 0.
+`db` y `app` deben terminar saludables.
 El proyecto `protube30` utiliza volúmenes separados del proyecto anterior.
 Si esos volúmenes ya existen, se reutilizan sus datos.
 Flyway prepara el esquema y el importador carga el catálogo.
