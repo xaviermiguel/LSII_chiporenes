@@ -88,3 +88,8 @@ and both comment cases without page errors. Maven packaging skips unit tests;
 these results describe real deployment tests, not the full application unit suites.
 No local PostgreSQL installation or original media was modified. Test project
 protube-check-20261025 remains on http://127.0.0.1:18080. No push or merge into main.
+
+## Carpeta externa con el arranque habitual (2026-12-06)
+
+El usuario pidió aplicar el cambio para que el profesor pueda cargar el catálogo de
+su propia carpeta local fuera del repositorio con Docker Compose.

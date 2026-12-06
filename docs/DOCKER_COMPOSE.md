@@ -18,31 +18,32 @@ y los avatares en un volumen de Docker.
 
 ## Arranque con el catálogo de la entrega
 
-La carpeta externa de la tarea 4 contiene más de 12 triples JSON/MP4/WebP,
-incluidos vídeos con comentarios. Colócala en `videos/` junto a `compose.yaml`,
-o define `PROTUBE_VIDEO_DIR` con la ruta de la carpeta entregada. Ejemplo en
-PowerShell:
+Crea un archivo `.env` junto a `compose.yaml` y especifica la ruta absoluta de
+la carpeta que contiene directamente los archivos de la tarea 4. Por ejemplo:
 
-```powershell
-$env:PROTUBE_HTTP_PORT = '8081'
-$env:PROTUBE_VIDEO_DIR = 'C:/ProTube/videos'
-docker compose -f compose.yaml -f compose.catalog.yaml up --build -d --wait --wait-timeout 300
+```dotenv
+PROTUBE_VIDEO_DIR="D:/Mis vídeos/catalogo"
+PROTUBE_HTTP_PORT=8081
 ```
 
-Abre [http://localhost:8081/](http://localhost:8081/). Usa ambos archivos en
-cada comando de ese despliegue. Si prefieres ejecutar solo `docker compose`,
-guarda `COMPOSE_FILE=compose.yaml;compose.catalog.yaml` en el `.env` local de
-Windows (en Linux y macOS, usa `:` como separador). El archivo adicional
-reemplaza el volumen de medios por la carpeta externa y activa la importación.
-La carpeta tiene que existir y permitir que el UID 10001 lea los archivos y
-escriba en ella si se van a publicar vídeos o subir avatares. El importador
-conserva los archivos originales y los comentarios persistidos. El valor de
-`PROTUBE_NO_COMMENTS_ID` elige el vídeo cuya lista de comentarios de origen se
-omite durante la importación (por defecto, el 0).
+Desde la raíz del proyecto, ejecuta:
 
-**Si ya usabas la carpeta externa**, conserva el nombre del proyecto, los
-valores de PostgreSQL y la ruta original, y arranca con ambos archivos. Así la
-base de datos existente sigue apuntando a sus medios, incluidas las publicaciones.
+```powershell
+docker compose up --build -d --wait --wait-timeout 300
+docker compose exec app ls /store
+```
+
+Abre [http://localhost:8081/](http://localhost:8081/). Compose monta la carpeta
+en `/store` y activa el importador al arrancar. Comprueba que la carpeta existe
+y contiene más de 12 conjuntos `<id>.json`, `<id>.mp4` y `<id>.webp` del
+videoGrabber, con comentarios de origen. El usuario del contenedor (UID 10001)
+necesita poder leerla y, para publicar vídeos o subir avatares, escribir en ella.
+Puedes indicar el vídeo de prueba sin comentarios con `PROTUBE_NO_COMMENTS_ID`.
+
+Sin `PROTUBE_VIDEO_DIR`, Compose usa el volumen persistente `media_data` y
+deja desactivada la importación. Si cambias de almacén en una instalación
+existente, conserva los medios a los que ya apunta PostgreSQL. Quienes ya
+utilicen `compose.catalog.yaml` pueden seguir usando su comando habitual.
 
 ## Puerto y acceso desde otro equipo
 
