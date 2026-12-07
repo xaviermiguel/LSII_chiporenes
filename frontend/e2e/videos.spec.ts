@@ -188,7 +188,7 @@ test('signs in to reply with the keyboard and sees the saved reply after reload'
   await expect(saved).toContainText(author);
   await expect(saved.locator('script')).toHaveCount(0);
   await page.reload();
-  await video.click();
+  await expect(page).toHaveURL(/#videos\/101$/);
   await expect(saved).toContainText(author);
 });
 
@@ -305,7 +305,7 @@ test('publishes a top-level comment as a viewer and finds it once after reload',
   await expect(rendered.getByRole('link', { name: author })).toHaveAttribute('href', `#users/${saved.authorId}`);
   await expect(input).toHaveValue('');
   await page.reload();
-  await video.click();
+  await expect(page).toHaveURL(/#videos\/101$/);
   await expect(rendered).toHaveCount(1);
   await expect(rendered.getByRole('link', { name: author })).toBeVisible();
   await expect(rendered.locator('b')).toHaveCount(0);
@@ -338,7 +338,7 @@ test('adds and removes a comment like with the real API and restores it after re
   await expect(likeGroup.getByText(`${likeCount} Me gusta`, { exact: true })).toBeVisible();
 
   await page.reload();
-  await video.click();
+  await expect(page).toHaveURL(/#videos\/101$/);
   await expect(like).toHaveAttribute('aria-pressed', 'true');
   await expect(likeGroup.getByText(`${likeCount} Me gusta`, { exact: true })).toBeVisible();
 

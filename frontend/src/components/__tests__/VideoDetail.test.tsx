@@ -166,7 +166,7 @@ it('shows imported counts including zero and displays a different source channel
   render(<VideoDetail videoId={detail.id} onBack={jest.fn()} />);
   expect(await screen.findByText('5.914.109.773 visualizaciones importadas')).toBeInTheDocument();
   expect(screen.getByText('0 Me gusta')).toBeInTheDocument();
-  expect(screen.getByAltText('')).toHaveAttribute('src', '/video-views.png');
+  expect(screen.getByAltText('')).toHaveAttribute('src', '/assets/video-views.png');
   expect(screen.getByText('Canal de origen: Canal original')).toBeInTheDocument();
 });
 

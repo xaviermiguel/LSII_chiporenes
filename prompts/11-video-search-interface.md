@@ -43,3 +43,7 @@ US-08 — Buscar vídeos.
 
 El contrato de la API está en [VIDEO_SEARCH.md](../docs/VIDEO_SEARCH.md).
 El equipo aprobó registrar la solicitud como prompt el 2026-11-17.
+
+## Seguimiento (2026-12-07)
+
+Al abrir un resultado o una tarjeta del catálogo, actualizar la URL para poder compartir el vídeo y recuperar la búsqueda al volver.

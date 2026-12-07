@@ -33,3 +33,7 @@ Documentation: `docs/TESTING.md`. Only task changes and this prompt record belon
 ## Pull request scope
 
 User follow-up: "ya esta acabada la feature haz ahora la pull request solo de lo correspondiente a esta rama". Prepare `codex/testing-coverage-pr` from current `origin/main`, carrying only testing-related differences from `testing`; exclude Compose, deployment, video-grabber and production UI changes. The original `testing` branch remains intact.
+
+## Seguimiento del PR (2026-12-07)
+
+Diagnosticar los fallos E2E al recargar la ficha de un vídeo y verificar que se conservan la respuesta, el comentario y el Me gusta en su URL.

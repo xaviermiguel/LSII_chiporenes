@@ -19,7 +19,7 @@ export function VideoEngagement({ videoId, userId, viewCount, likeCount, onLogin
       <div className="video-engagement">
         {viewCount != null && (
           <span className="video-view-count">
-            <img src="/video-views.png" alt="" width={24} height={24} />
+            <img src="/assets/video-views.png" alt="" width={24} height={24} />
             {countFormat.format(viewCount)} visualizaciones importadas
           </span>
         )}

@@ -31,14 +31,14 @@ function queryFromHash(hash: string) {
 }
 
 function AppContent() {
-  const [selectedVideoId, setSelectedVideoId] = useState<number | null>(() => window.history.state?.videoId ?? null);
   const [videoReturn, setVideoReturn] = useState<VideoReturn | undefined>(() => window.history.state?.videoReturn);
   const [accountNotice, setAccountNotice] = useState('');
   const [page, setPage] = useState(window.location.hash);
   const searchQuery = queryFromHash(page);
   const [searchInput, setSearchInput] = useState(searchQuery);
   const linkedVideoId = Number(/^#videos\/([1-9]\d*)$/.exec(page)?.[1]);
-  const detailId = Number.isSafeInteger(linkedVideoId) ? linkedVideoId : selectedVideoId;
+  const detailId = Number.isSafeInteger(linkedVideoId) ? linkedVideoId : null;
+  const searchOrigin = window.history.state?.searchOrigin;
   const [editingDrafts, setEditingDrafts] = useState<Record<string, EditingDraft | undefined>>({});
   const [publicationDraft, setPublicationDraft] = useState<PublicationDraft>({
     title: '',
@@ -61,9 +61,12 @@ function AppContent() {
   const draftKey = `${user?.id}:${editingId}`;
 
   function closeVideo() {
-    window.history.replaceState(null, '');
-    if (Number.isSafeInteger(linkedVideoId)) window.location.hash = 'contenido';
-    setSelectedVideoId(null);
+    if (detailId !== null) {
+      const hash = searchOrigin || '#contenido';
+      window.history.replaceState(null, '', hash);
+      setPage(hash);
+      setSearchInput(queryFromHash(hash));
+    }
     setVideoReturn(undefined);
     document.getElementById('contenido')?.focus();
   }
@@ -80,9 +83,11 @@ function AppContent() {
   }
 
   function openVideo(id: number) {
-    window.history.replaceState(null, '', '#contenido');
-    setPage('#contenido');
-    setSelectedVideoId(Number.isSafeInteger(id) && id > 0 ? id : null);
+    if (!Number.isSafeInteger(id) || id < 1) return;
+    const hash = `#videos/${id}`;
+    window.history.pushState(searchQuery ? { searchOrigin: page } : null, '', hash);
+    setPage(hash);
+    setVideoReturn(undefined);
     document.getElementById('contenido')?.focus();
   }
 
@@ -98,7 +103,6 @@ function AppContent() {
       setVideoReturn(authPage || returning ? journey : undefined);
       setPage(hash);
       setSearchInput(queryFromHash(hash));
-      setSelectedVideoId(state?.videoId ?? null);
       document.getElementById('contenido')?.focus();
     };
     window.addEventListener('hashchange', navigate);
@@ -106,11 +110,10 @@ function AppContent() {
   }, [page, videoReturn]);
 
   function returnToVideo(journey: VideoReturn) {
-    const hash = journey.origin || '#contenido';
-    window.history.replaceState(null, '', hash);
+    const hash = `#videos/${journey.videoId}`;
+    window.history.replaceState({ searchOrigin: journey.searchOrigin }, '', hash);
     setPage(hash);
     setSearchInput(queryFromHash(hash));
-    setSelectedVideoId(journey.videoId);
     document.getElementById('contenido')?.focus();
   }
 
@@ -121,7 +124,6 @@ function AppContent() {
       returnToVideo(videoReturn);
       return;
     }
-    setSelectedVideoId(null);
     setPage('#contenido');
     window.location.hash = 'contenido';
     document.getElementById('contenido')?.focus();
@@ -150,7 +152,7 @@ function AppContent() {
             }}
             aria-label="ProTube, ir al catálogo"
           >
-            <img src="/protube-logo-removebg-preview.png" alt="logo" width="48" height="48" />
+            <img src="/assets/protube-logo-removebg-preview.png" alt="logo" width="48" height="48" />
             <span>
               Pro<span className="brand-accent">Tube</span>
             </span>
@@ -233,16 +235,7 @@ function AppContent() {
         editingId ? (
           <ProtectedRoute>
             {page === '#upload' ? (
-              <VideoPublication
-                draft={publicationDraft}
-                onDraft={setPublicationDraft}
-                onOpen={(id) => {
-                  window.history.replaceState(null, '', '#contenido');
-                  setPage('#contenido');
-                  setSelectedVideoId(id);
-                  document.getElementById('contenido')?.focus();
-                }}
-              />
+              <VideoPublication draft={publicationDraft} onDraft={setPublicationDraft} onOpen={openVideo} />
             ) : editingId ? (
               <VideoEditing
                 key={draftKey}
@@ -309,7 +302,7 @@ function AppContent() {
                 <p>Explora los vídeos de la comunidad y encuentra tu próxima inspiración.</p>
               </div>
             )}
-            <VideoResults key={searchQuery} query={searchQuery || undefined} onSelectedVideo={setSelectedVideoId} />
+            <VideoResults key={searchQuery} query={searchQuery || undefined} onSelectedVideo={openVideo} />
           </section>
         ) : (
           <VideoDetail
@@ -317,7 +310,7 @@ function AppContent() {
             initialDraft={videoReturn?.videoId === detailId ? videoReturn.draft : undefined}
             videoId={detailId}
             userId={user?.id}
-            backLabel={searchQuery ? 'Volver a los resultados' : undefined}
+            backLabel={searchOrigin ? 'Volver a los resultados' : undefined}
             onBack={closeVideo}
           />
         )}

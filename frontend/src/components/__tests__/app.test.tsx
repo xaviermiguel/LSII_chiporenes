@@ -26,6 +26,8 @@ function pendingPage() {
   return { promise, resolve, reject };
 }
 
+afterEach(() => window.history.replaceState(null, '', '/'));
+
 describe('Public video catalog', () => {
   beforeEach(() => jest.resetAllMocks());
 
@@ -124,6 +126,7 @@ describe('Public video catalog', () => {
     render(<App />);
     fireEvent.click(await screen.findByRole('button', { name: 'First video' }));
     expect(await screen.findByRole('heading', { name: 'First video' })).toBeInTheDocument();
+    expect(window.location.hash).toBe('#videos/15');
     expect(get).toHaveBeenNthCalledWith(2, 'other/videos/15', { signal: expect.any(AbortSignal) });
     expect(screen.queryByText('Vídeos disponibles:')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Volver al catálogo' }));
