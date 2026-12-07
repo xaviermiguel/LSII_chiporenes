@@ -150,7 +150,7 @@ function AppContent() {
             }}
             aria-label="ProTube, ir al catálogo"
           >
-            <img src="/protube-logo-removebg-preview.png" alt="logo" width="48" height="48" />
+            <img src="/assets/protube-logo-removebg-preview.png" alt="logo" width="48" height="48" />
             <span>
               Pro<span className="brand-accent">Tube</span>
             </span>
