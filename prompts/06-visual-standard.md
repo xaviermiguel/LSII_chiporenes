@@ -69,3 +69,7 @@ Se reutiliza el prompt de estándar visual. Solicitud del usuario para esta tare
 > Puedes añadir en estadisticas un grafico de los datos de reproducciones y comentarios ?
 
 Aplicar el estándar visual al gráfico de los totales del periodo seleccionado.
+
+## Seguimiento (2026-12-07)
+
+Corregir el icono de visualizaciones en Docker y comprobar que la URL identifica el vídeo abierto desde el catálogo.
