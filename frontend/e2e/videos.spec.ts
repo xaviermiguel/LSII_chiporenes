@@ -58,6 +58,36 @@ test('anonymous browser displays the real catalog and opens the persisted detail
   await expect(page.getByRole('heading', { name: 'E2E first video' })).toBeVisible();
 });
 
+test('video URLs survive a new tab, reload and browser history', async ({ context, page }) => {
+  await page.goto('/#contenido');
+  const logo = page.getByRole('img', { name: 'logo' });
+  await expect.poll(() => logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+
+  await page.getByRole('button', { name: 'E2E first video' }).click();
+  await expect(page).toHaveURL(/#videos\/101$/);
+  const title = page.getByRole('heading', { name: 'E2E first video' });
+  await expect(title).toBeVisible();
+
+  const shared = await context.newPage();
+  await shared.goto(page.url());
+  await expect(shared.getByRole('heading', { name: 'E2E first video' })).toBeVisible();
+  await expect(shared.locator('video')).toHaveAttribute('src', `${api}/media/fixture.mp4`);
+  await shared.reload();
+  await expect(shared.getByRole('heading', { name: 'E2E first video' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Volver al catálogo' }).click();
+  await expect(page).toHaveURL(/#contenido$/);
+  await page.goBack();
+  await expect(title).toBeVisible();
+  await page.goForward();
+  await expect(page.getByRole('list', { name: 'Vídeos disponibles' })).toBeVisible();
+
+  await shared.goto('/#ruta-inexistente');
+  await expect(shared.getByRole('heading', { name: 'Página no encontrada' })).toBeVisible();
+  await shared.getByRole('link', { name: 'Volver al catálogo' }).click();
+  await expect(shared).toHaveURL(/#contenido$/);
+});
+
 for (const query of ['', 'E2E']) {
   test(`scrolling appends real API pages and stops at the end of the ${query ? 'search' : 'catalog'}`, async ({
     page,

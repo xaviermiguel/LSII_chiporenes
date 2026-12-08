@@ -63,7 +63,7 @@ function AppContent() {
   function closeVideo() {
     if (detailId !== null) {
       const hash = searchOrigin || '#contenido';
-      window.history.replaceState(null, '', hash);
+      window.history.pushState(null, '', hash);
       setPage(hash);
       setSearchInput(queryFromHash(hash));
     }
@@ -147,7 +147,6 @@ function AppContent() {
             className="brand"
             href="#contenido"
             onClick={() => {
-              closeVideo();
               setSearchInput('');
             }}
             aria-label="ProTube, ir al catálogo"
@@ -287,23 +286,30 @@ function AppContent() {
             onCancel={videoReturn && (() => returnToVideo(videoReturn))}
           />
         ) : detailId === null ? (
-          <section aria-labelledby="catalog-title">
-            {searchQuery ? (
-              <div className="section-heading">
-                <h1 id="catalog-title">Resultados para «{searchQuery}»</h1>
-                <button className="button button-secondary" onClick={() => search('')}>
-                  Limpiar búsqueda
-                </button>
-              </div>
-            ) : (
-              <div className="catalog-intro">
-                <p className="eyebrow">Catálogo público</p>
-                <h1 id="catalog-title">Descubre algo nuevo.</h1>
-                <p>Explora los vídeos de la comunidad y encuentra tu próxima inspiración.</p>
-              </div>
-            )}
-            <VideoResults key={searchQuery} query={searchQuery || undefined} onSelectedVideo={openVideo} />
-          </section>
+          page === '' || page === '#contenido' || page.startsWith(searchRoute) ? (
+            <section aria-labelledby="catalog-title">
+              {searchQuery ? (
+                <div className="section-heading">
+                  <h1 id="catalog-title">Resultados para «{searchQuery}»</h1>
+                  <button className="button button-secondary" onClick={() => search('')}>
+                    Limpiar búsqueda
+                  </button>
+                </div>
+              ) : (
+                <div className="catalog-intro">
+                  <p className="eyebrow">Catálogo público</p>
+                  <h1 id="catalog-title">Descubre algo nuevo.</h1>
+                  <p>Explora los vídeos de la comunidad y encuentra tu próxima inspiración.</p>
+                </div>
+              )}
+              <VideoResults key={searchQuery} query={searchQuery || undefined} onSelectedVideo={openVideo} />
+            </section>
+          ) : (
+            <section aria-labelledby="not-found-title">
+              <h1 id="not-found-title">Página no encontrada</h1>
+              <a href="#contenido">Volver al catálogo</a>
+            </section>
+          )
         ) : (
           <VideoDetail
             key={detailId}
