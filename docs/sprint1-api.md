@@ -4,7 +4,7 @@
 
 Acordar la comunicación entre frontend y backend para listar vídeos, consultar su detalle y acceder a sus miniaturas y archivos de vídeo. Se utilizarán los metadatos generados por VideoGrabber.
 
-Este documento es una propuesta pendiente de aprobación por el equipo. Las rutas de medios deberán confirmarse con la configuración del backend.
+Este documento es una propuesta pendiente de aprobación por el equipo. El backend sirve los archivos multimedia bajo `/media/**` mediante [MvcConfig](../backend/src/main/java/com/tecnocampus/LS2/protube_back/configuration/MvcConfig.java).
 
 Estado de la tarea 9: el detalle y `/media/**` están implementados como se describe
 abajo. El listado paginado está implementado con el contrato `items/page/size/hasNext`

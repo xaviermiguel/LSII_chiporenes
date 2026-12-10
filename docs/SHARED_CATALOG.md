@@ -21,7 +21,7 @@ Más información: [importación](VIDEO_IMPORT.md) y [persistencia](CATALOG_PERS
 - Repositorio actualizado con Compose, migraciones e importador.
 - Docker Desktop iniciado con motor Linux.
 - PowerShell y acceso a la carpeta compartida.
-- Puerto 8081 disponible.
+- Puerto 8080 disponible.
 
 Ejecutar los comandos de Docker desde la raíz del repositorio.
 
@@ -67,7 +67,6 @@ Crear o adaptar `.env` en la raíz del repositorio:
 ```dotenv
 ENV_PROTUBE_DB=protube_db
 ENV_PROTUBE_DB_USER=protube_user
-PROTUBE_HTTP_PORT=8081
 PROTUBE_VIDEO_DIR=C:/Protube/catalogo-compartido-30
 PROTUBE_NO_COMMENTS_ID=0
 ```
@@ -79,7 +78,7 @@ No versionar credenciales reales.
 
 ## 5. Arrancar
 Comprobar que `docker info` muestra la sección `Server`.
-Si el entorno anterior ocupa el puerto 8081, detenerlo con `docker compose stop`.
+Si el entorno anterior ocupa el puerto 8080, detenerlo con `docker compose stop`.
 
 ```powershell
 docker compose -p protube30 up --build -d --wait --wait-timeout 300
@@ -107,7 +106,7 @@ Consultar las cantidades directamente:
 docker compose -p protube30 exec db psql -U protube_user -d protube_db -c "SELECT (SELECT count(*) FROM public.videos) AS videos, (SELECT count(*) FROM public.comments) AS comments;"
 ```
 
-Abrir http://localhost:8081 y comprobar:
+Abrir http://localhost:8080 y comprobar:
 - Listado y paginación de los 30 vídeos.
 - Miniaturas y reproducción.
 - Meat Loaf: 6 comentarios iniciales.

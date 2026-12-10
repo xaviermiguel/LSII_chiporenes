@@ -6,11 +6,10 @@ Inicia Docker con contenedores Linux. El primer build requiere Internet y varios
 GiB libres en la unidad de Docker. Desde la raíz del repositorio, ejecuta:
 
 ```powershell
-$env:PROTUBE_HTTP_PORT = '8081'
 docker compose up --build -d --wait --wait-timeout 300
 ```
 
-Abre [http://localhost:8081/](http://localhost:8081/). Spring Boot sirve el frontend
+Abre [http://localhost:8080/](http://localhost:8080/). Spring Boot sirve el frontend
 y la API desde la misma dirección. El catálogo empieza vacío. Puedes crear una
 cuenta, iniciar sesión y publicar vídeos desde el navegador. Compose prepara
 PostgreSQL y las credenciales, y conserva los vídeos publicados, las miniaturas
@@ -23,7 +22,6 @@ la carpeta que contiene directamente los archivos de la tarea 4. Por ejemplo:
 
 ```dotenv
 PROTUBE_VIDEO_DIR="D:/Mis vídeos/catalogo"
-PROTUBE_HTTP_PORT=8081
 ```
 
 Desde la raíz del proyecto, ejecuta:
@@ -33,7 +31,7 @@ docker compose up --build -d --wait --wait-timeout 300
 docker compose exec app ls /store
 ```
 
-Abre [http://localhost:8081/](http://localhost:8081/). Compose monta la carpeta
+Abre [http://localhost:8080/](http://localhost:8080/). Compose monta la carpeta
 en `/store` y activa el importador al arrancar. Comprueba que la carpeta existe
 y contiene más de 12 conjuntos `<id>.json`, `<id>.mp4` y `<id>.webp` del
 videoGrabber, con comentarios de origen. El usuario del contenedor (UID 10001)
@@ -55,8 +53,7 @@ existente, conserva los medios a los que ya apunta PostgreSQL.
 | `ENV_PROTUBE_DB_USER` | `protube_user` | Rol inicial |
 | `ENV_PROTUBE_DB_PASS` | Generada | Contraseña opcional para un volumen de credenciales nuevo |
 
-El puerto predeterminado de Compose es 8080. Los ejemplos de esta guía lo
-cambian a 8081 mediante `PROTUBE_HTTP_PORT`. Puedes consultar el puerto publicado
+El puerto predeterminado de Compose es 8080. Si está ocupado, configura `PROTUBE_HTTP_PORT=8081` en el archivo `.env` y abre `http://localhost:8081/`. Puedes consultar el puerto publicado
 con `docker compose port app 8080`. Para acceso desde otro equipo por una red de confianza, configura
 `PROTUBE_BIND_ADDRESS` con la IP de la interfaz del host que deba atender la
 conexión y abre un navegador en `http://IP_DEL_HOST:PUERTO`. El frontend resuelve
