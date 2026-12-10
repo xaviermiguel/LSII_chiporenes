@@ -93,3 +93,9 @@ protube-check-20261025 remains on http://127.0.0.1:18080. No push or merge into 
 
 El usuario pidió aplicar el cambio para que el profesor pueda cargar el catálogo de
 su propia carpeta local fuera del repositorio con Docker Compose.
+
+## Retirada de la configuración complementaria
+
+El usuario pidió planificar la eliminación de las carpetas locales `Protubecatalogo-compartido-30` y `videos` y retirar `compose.catalog.yaml` por resultar innecesario para NFR-03. Después solicitó ejecutar el plan con «Implement the plan.».
+
+La guía del catálogo usa el archivo principal con el mismo nombre de proyecto. Se verificaron el arranque limpio con catálogo vacío, el arranque con una copia del catálogo externo y una solicitud HTTP parcial al vídeo (206).
