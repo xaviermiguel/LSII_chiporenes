@@ -31,9 +31,7 @@ utilizando el mismo método del detalle. No se exponen entidades, credenciales,
 rutas internas ni metadatos de origen. `user` es el nombre público del propietario
 o el autor externo; `duration` está en segundos y puede ser null.
 
-El backend actual no incluye Spring Security ni filtros de autenticación. El GET
-se consulta sin sesión ni cabeceras de autorización; no se modifica la seguridad
-de ninguna otra ruta.
+Spring Security permite consultar el catálogo sin iniciar sesión.
 
 Este contrato sustituye el antiguo array de títulos. El listado de React utiliza
 `useAllVideos` para consultar la API real y mostrar título y miniatura. Resuelve
@@ -47,9 +45,7 @@ carga adicional conserva los vídeos visibles y permite reintentar la misma pág
 Al recibir hasNext=false se retira el botón y se indica «No hay más vídeos»;
 si el catálogo está vacío se muestra «No hay vídeos disponibles».
 
-La selección abre el componente `VideoDetail` con el ID persistido, reutilizando
-la navegación por estado de `App`. No hay router ni cambio de URL; «Volver al
-catálogo» regresa al listado. El catálogo no exige sesión. La implementación del
+Al seleccionar un vídeo, la URL cambia a `#videos/{id}`. Se puede abrir ese enlace directamente o volver al catálogo desde el detalle. La implementación del
 detalle y el servicio de archivos permanecen disponibles.
 
 ## Validación

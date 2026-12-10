@@ -1,6 +1,6 @@
 # Modelo de base de datos de ProTube
 
-**Documento pendiente de revisión del equipo.** Describe el esquema exportado en [db_schema/](db_schema/), sin limitarse a un sprint. Las decisiones pendientes no son cambios aplicados.
+**Documento pendiente de revisión del equipo.** Combina la exportación inicial de [db_schema/](db_schema/) con las [migraciones Flyway](../backend/src/main/resources/db/migration/). Las decisiones pendientes no son cambios aplicados.
 
 ## Objetivo
 
@@ -20,6 +20,10 @@ Fuente: [users.sql](db_schema/users.sql).
 | `email` | `varchar(254)` | Obligatorio, sin espacios exteriores y con comprobación básica de formato; único mediante `lower(email)` |
 | `password_hash` | `text` | Obligatorio y no vacío tras recortar espacios |
 | `display_name` | `varchar(100)` | Obligatorio y no vacío |
+| `enabled` | `boolean` | Obligatorio, por defecto `true` (V2) |
+| `username` | `varchar(30)` | Opcional y único. Entre 3 y 30 letras minúsculas ASCII, dígitos o guiones bajos (V3) |
+| `person_name` | `varchar(100)` | Opcional (V3) |
+| `birth_date` | `date` | Opcional (V3) |
 | `avatar_path` | `text` | Opcional; no vacío si existe |
 | `description` | `text` | Obligatorio; por defecto `''` |
 | `created_at` | `timestamptz` | Obligatorio; por defecto `CURRENT_TIMESTAMP` |
@@ -31,7 +35,7 @@ Fuente: [videos.sql](db_schema/videos.sql).
 | Campo | Tipo | Reglas |
 | --- | --- | --- |
 | `id` | `bigint` | PK, identidad |
-| `owner_id` | `bigint` | FK a `users.id`, opcional |
+| `owner_id` | `bigint` | FK a `users.id`, obligatorio |
 | `category_id` | `bigint` | FK a `categories.id`, opcional |
 | `title` | `varchar(255)` | Obligatorio y no vacío |
 | `description` | `text` | Obligatorio y no vacío |
@@ -43,7 +47,7 @@ Fuente: [videos.sql](db_schema/videos.sql).
 | `external_author` | `text` | Opcional; no vacío si existe |
 | `source_metadata` | `jsonb` | Obligatorio; objeto JSON, por defecto `{}` |
 
-Debe existir `owner_id` o `external_author`; se permiten ambos. Hay índices sobre propietario, categoría y `(published_at, id)`.
+Cada vídeo tiene un propietario registrado y puede conservar un autor externo. La migración V2 asignó los vídeos sin propietario a la cuenta deshabilitada `ProTube Demo`. Hay índices sobre propietario, categoría y `(published_at, id)`.
 
 ### comments — comentarios y respuestas
 
@@ -78,7 +82,7 @@ Las PK conjuntas impiden repetir una etiqueta en un vídeo o un «me gusta» del
 
 ## Relaciones
 
-- Un usuario puede tener varios vídeos y comentarios; los importados pueden tener solo autor externo.
+- Un usuario puede tener varios vídeos y comentarios; los comentarios importados pueden tener solo autor externo.
 - Una categoría puede clasificar varios vídeos; cada vídeo tiene como máximo una categoría.
 - Vídeos y etiquetas tienen una relación de muchos a muchos mediante `video_tags`.
 - Un vídeo puede tener cero o varios comentarios y visualizaciones.
@@ -113,7 +117,6 @@ Las credenciales deben proporcionarse mediante variables de entorno (`ENV_PROTUB
 - Resolver metadatos incompletos: descripción y miniatura son obligatorias, pero duración es opcional.
 - Definir identidad estable de importación: `video_path` es único, pero no garantiza deduplicación si cambian las rutas.
 - Acordar validación de ciclos de respuestas, política de borrado y qué cuenta como visualización.
-- Preparar migraciones ordenadas y prerrequisitos de roles y esquema; revisar cualquier ajuste antes de aplicarlo.
 - Comprobar que las entidades Java coinciden con estos tipos y restricciones; probar vídeos y comentarios y confirmar su conservación tras reiniciar.
 
 Este documento describe los SQL exportados. No acredita por sí solo su correspondencia con la base en vivo ni modifica el esquema o los datos.
