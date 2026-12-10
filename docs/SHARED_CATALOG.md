@@ -82,8 +82,8 @@ Comprobar que `docker info` muestra la sección `Server`.
 Si el entorno anterior ocupa el puerto 8081, detenerlo con `docker compose stop`.
 
 ```powershell
-docker compose -f compose.yaml -f compose.catalog.yaml -p protube30 up --build -d --wait --wait-timeout 300
-docker compose -f compose.yaml -f compose.catalog.yaml -p protube30 ps -a
+docker compose -p protube30 up --build -d --wait --wait-timeout 300
+docker compose -p protube30 ps -a
 ```
 
 `db` y `app` deben terminar saludables.
@@ -96,7 +96,7 @@ Los archivos permanecen en disco; PostgreSQL guarda datos y rutas relativas.
 Consultar los logs:
 
 ```powershell
-docker compose -f compose.yaml -f compose.catalog.yaml -p protube30 logs app --no-color |
+docker compose -p protube30 logs app --no-color |
     Select-String -Pattern 'Video import committed|ERROR'
 ```
 
@@ -104,7 +104,7 @@ En una base nueva: **30 vídeos y 240 comentarios añadidos**.
 Consultar las cantidades directamente:
 
 ```powershell
-docker compose -f compose.yaml -f compose.catalog.yaml -p protube30 exec db psql -U protube_user -d protube_db -c "SELECT (SELECT count(*) FROM public.videos) AS videos, (SELECT count(*) FROM public.comments) AS comments;"
+docker compose -p protube30 exec db psql -U protube_user -d protube_db -c "SELECT (SELECT count(*) FROM public.videos) AS videos, (SELECT count(*) FROM public.comments) AS comments;"
 ```
 
 Abrir http://localhost:8081 y comprobar:
@@ -119,7 +119,7 @@ El ID de PostgreSQL puede ser distinto del identificador del archivo.
 Reiniciar la aplicación:
 
 ```powershell
-docker compose -f compose.yaml -f compose.catalog.yaml -p protube30 restart app
+docker compose -p protube30 restart app
 ```
 
 Tras el arranque, revisar los logs: se esperan **0 vídeos añadidos,
@@ -128,7 +128,7 @@ Tras el arranque, revisar los logs: se esperan **0 vídeos añadidos,
 Reiniciar PostgreSQL:
 
 ```powershell
-docker compose -f compose.yaml -f compose.catalog.yaml -p protube30 restart db
+docker compose -p protube30 restart db
 ```
 
 Esperar unos segundos y repetir la consulta del apartado 6.
@@ -136,9 +136,9 @@ Deben mantenerse **30 vídeos y 240 comentarios**, salvo cambios manuales.
 Cambiar la carpeta no elimina registros previamente importados.
 
 ## 8. Gestión y validación
-Detener: `docker compose -f compose.yaml -f compose.catalog.yaml -p protube30 stop`.
-Iniciar contenedores existentes: `docker compose -f compose.yaml -f compose.catalog.yaml -p protube30 start`.
-Tras modificar `.env`, aplicar con `docker compose -f compose.yaml -f compose.catalog.yaml -p protube30 up --build -d --wait --wait-timeout 300`.
+Detener: `docker compose -p protube30 stop`.
+Iniciar contenedores existentes: `docker compose -p protube30 start`.
+Tras modificar `.env`, aplicar con `docker compose -p protube30 up --build -d --wait --wait-timeout 300`.
 No usar `down -v`: elimina los volúmenes del proyecto.
 
 Registrar nombres y fechas junto con los resultados de cada equipo:

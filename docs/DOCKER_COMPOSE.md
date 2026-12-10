@@ -42,8 +42,7 @@ Puedes indicar el vídeo de prueba sin comentarios con `PROTUBE_NO_COMMENTS_ID`.
 
 Sin `PROTUBE_VIDEO_DIR`, Compose usa el volumen persistente `media_data` y
 deja desactivada la importación. Si cambias de almacén en una instalación
-existente, conserva los medios a los que ya apunta PostgreSQL. Quienes ya
-utilicen `compose.catalog.yaml` pueden seguir usando su comando habitual.
+existente, conserva los medios a los que ya apunta PostgreSQL.
 
 ## Puerto y acceso desde otro equipo
 
